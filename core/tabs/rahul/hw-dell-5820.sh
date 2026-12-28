@@ -14,10 +14,20 @@
 #   RAHUL_OS_RELEASE         default /etc/os-release (test override)
 #   RAHUL_5820_PCI_LIST      file with `lspci -D` output (test override)
 #
-# Not in this step: RustDesk (remote/rustdesk.sh), the nvidia driver, the
-# LightDM theme (system-lightdm-theme.sh), selinux/iommu kernel args.
+# Also installs the nvidia driver as this PC has it: rpmfusion free+nonfree,
+# akmod-nvidia-580xx (last branch with Pascal/GTX 1050 and Ampere/RTX 3060)
+# and its CUDA userspace, an akmods build, a versionlock on nvidia-modprobe and
+# nvidia-persistenced, and the nvidia suspend/resume/hibernate units.
+#
+# Not in this step: RustDesk (remote/rustdesk.sh), the LightDM theme
+# (system-lightdm-theme.sh), selinux/iommu kernel args.
 
 SRC="$(pwd)/dell-5820"
+# shortcut: pinned to the 580xx branch; move it when rpmfusion adds a branch that still supports Pascal.
+NV_BRANCH="${RAHUL_5820_NV_BRANCH:-580xx}"
+NV_PKGS="akmod-nvidia-$NV_BRANCH xorg-x11-drv-nvidia-$NV_BRANCH-cuda"
+NV_LOCKS="nvidia-modprobe nvidia-persistenced"
+NV_UNITS="nvidia-suspend nvidia-resume nvidia-hibernate"
 GRUB_DEF="${RAHUL_GRUB_DEFAULT:-/etc/default/grub}"
 KCMD="${RAHUL_KERNEL_CMDLINE:-/etc/kernel/cmdline}"
 VCONSOLE="${RAHUL_VCONSOLE:-/etc/vconsole.conf}"
@@ -171,11 +181,75 @@ installOne() {
     rahulRun "$ESCALATION_TOOL" install -Dm"$mode" "$new" "$dst"
 }
 
+# Driver as installed on the 5820 (see header). Needs the UNDO file.
+installDriver() {
+    if ! command_exists rpm || ! command_exists "$PACKAGER"; then
+        printf "%b\n" "${RED}No rpm/dnf. Stop.${RC}"
+        exit 1
+    fi
+    rel=$(rpm -E %fedora)
+    for flavor in free nonfree; do
+        if rpm -q "rpmfusion-$flavor-release" >/dev/null 2>&1; then
+            printf "%b\n" "${GREEN}rpmfusion-$flavor is already enabled${RC}"
+        else
+            printf "%b\n" "${YELLOW}Enabling rpmfusion-$flavor${RC}"
+            rahulRun "$ESCALATION_TOOL" "$PACKAGER" install -y "https://mirrors.rpmfusion.org/$flavor/fedora/rpmfusion-$flavor-release-$rel.noarch.rpm"
+            echo "$ESCALATION_TOOL $PACKAGER remove -y rpmfusion-$flavor-release" >>"$UNDO"
+        fi
+    done
+    missing=""
+    for pkg in $NV_PKGS; do
+        rpm -q "$pkg" >/dev/null 2>&1 || missing="$missing $pkg"
+    done
+    if [ -n "$missing" ]; then
+        printf "%b\n" "${YELLOW}Installing$missing${RC}"
+        # shellcheck disable=SC2086
+        rahulRun "$ESCALATION_TOOL" "$PACKAGER" install -y $missing
+        CHANGED_ANY=1
+        # shellcheck disable=SC2086
+        echo "$ESCALATION_TOOL $PACKAGER remove -y $missing" >>"$UNDO"
+    else
+        printf "%b\n" "${GREEN}nvidia $NV_BRANCH driver packages are installed${RC}"
+    fi
+    # The akmod builds the module for the running kernel (can take a few minutes).
+    if isDryRun; then
+        printf "%b\n" "${YELLOW}[dry-run] akmods --force --kernels $(uname -r) if modinfo nvidia fails${RC}"
+    elif ! modinfo nvidia >/dev/null 2>&1; then
+        printf "%b\n" "${YELLOW}Building the nvidia module for $(uname -r)${RC}"
+        "$ESCALATION_TOOL" akmods --force --kernels "$(uname -r)" || true
+        modinfo nvidia >/dev/null 2>&1 ||
+            printf "%b\n" "${RED}modinfo nvidia still fails. Check /var/cache/akmods and wait for the build before reboot.${RC}"
+    else
+        printf "%b\n" "${GREEN}nvidia module is built for $(uname -r)${RC}"
+    fi
+    # Keep the helper tools at the version installed (dnf5 versionlock plugin).
+    if ! "$PACKAGER" versionlock list >/dev/null 2>&1; then
+        rahulRun "$ESCALATION_TOOL" "$PACKAGER" install -y dnf5-plugins
+    fi
+    locked=$("$PACKAGER" versionlock list 2>/dev/null || true)
+    for pkg in $NV_LOCKS; do
+        rpm -q "$pkg" >/dev/null 2>&1 || continue
+        if printf '%s\n' "$locked" | grep -qx "Package name: $pkg"; then
+            printf "%b\n" "${GREEN}$pkg is already version-locked${RC}"
+        else
+            rahulRun "$ESCALATION_TOOL" "$PACKAGER" versionlock add "$pkg"
+            echo "$ESCALATION_TOOL $PACKAGER versionlock delete $pkg" >>"$UNDO"
+        fi
+    done
+    for unit in $NV_UNITS; do
+        if [ -e "/usr/lib/systemd/system/$unit.service" ] && ! systemctl is-enabled --quiet "$unit" 2>/dev/null; then
+            rahulRun "$ESCALATION_TOOL" systemctl enable "$unit.service"
+            echo "$ESCALATION_TOOL systemctl disable $unit.service" >>"$UNDO"
+        fi
+    done
+}
+
 applyAll() {
     UNDO="$OUT/undo.sh"
     printf '#!/bin/sh\n# Undo of hw-dell-5820.sh (%s)\n' "$STAMP" >"$UNDO"
     CHANGED_ANY=0
     GRUB_CHANGED=0
+    installDriver
     while read -r dst mode; do
         installOne "$dst" "$mode"
     done <"$OUT/.manifest"

@@ -43,9 +43,9 @@ multi_select = false
 
 [[data.entries]]
 name = "Dell 5820 GPU and boot fixes"
-description = "Dell Precision 5820 only (refuses other machines unless RAHUL_5820_FORCE=1). GTX 1050 draws the desktop, RTX 3060 stays for compute: NVIDIA GSP off, nouveau blocked, nvidia-drm and nvidia-uvm loaded early, Xorg layout-1050 (bus IDs found with lspci), LightDM GPU wait and X layout, 1920x1080 GRUB, console and video=DP-1 kernel argument, gpu-boot-check. Backs up every file it replaces and writes an undo script. RAHUL_5820_RENDER=<dir> writes the files there and changes nothing. RustDesk is separate (Remote > RustDesk)."
+description = "Dell Precision 5820 only (refuses other machines unless RAHUL_5820_FORCE=1). GTX 1050 draws the desktop, RTX 3060 stays for compute: installs rpmfusion, the nvidia 580xx driver (akmod + CUDA), builds the module and locks nvidia-modprobe and nvidia-persistenced; NVIDIA GSP off, nouveau blocked, nvidia-drm and nvidia-uvm loaded early, Xorg layout-1050 (bus IDs found with lspci), LightDM GPU wait and X layout, 1920x1080 GRUB, console and video=DP-1 kernel argument, gpu-boot-check. Backs up every file it replaces and writes an undo script. RAHUL_5820_RENDER=<dir> writes the files there and changes nothing. RustDesk is separate (Remote > RustDesk)."
 script = "hw-dell-5820.sh"
-task_list = "I FM SS"
+task_list = "I FM MP SS"
 multi_select = false
 
 [[data.entries]]
