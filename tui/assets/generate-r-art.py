@@ -44,8 +44,8 @@ def grid(width):
     nx, ny = width * 2, height * 3
     cells = np.zeros((ny, nx), np.uint8)  # 0 none, 1 body, 2 leg
 
-    def box(r, whole=False):
-        sx, sy = (2, 3) if whole else (1, 1)
+    def box(r, whole=False, cols=False):
+        sx, sy = (2, 3) if whole else (2, 1) if cols else (1, 1)
         x0 = round(r[0] * nx / sx) * sx
         x1 = round(r[2] * nx / sx) * sx
         y0 = round(r[1] * ny / sy) * sy
@@ -55,7 +55,7 @@ def grid(width):
     for r in (BAR, BOWL, STEM):
         x0, y0, x1, y1 = box(r, whole=r is BOWL)
         cells[y0:y1, x0:x1] = 1
-    x0, y0, x1, y1 = box(COUNTER)
+    x0, y0, x1, y1 = box(COUNTER, cols=True)
     cells[y0:y1, x0:x1] = 0
     lx0, ly0, lx1, ly1 = box(LEG, whole=True)
     cells[ly0:ly1, lx0:lx1] = 2
