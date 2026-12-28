@@ -1,25 +1,30 @@
 #!/usr/bin/env python3
 """Build tui/src/logo_art.rs: the R as crisp sextant art, one grid per width.
 
-Usage: generate-r-art.py [R_LOGO.png] [OUT.rs]
-Input is tui/assets/r_logo.png (made from the SVG layers by generate-r-logo.py;
-R = body coverage, G = leg coverage). Each size is box-filtered to 2x3 sub-cells
-per terminal cell and cut at 50% coverage, so every cell is a solid glyph with no
-blended colors. Cells are about 8x16 px, so rows = width * 480 / 415 / 2.
-Each cell is one char of GLYPHS (sextant) and one of CLASSES (' ', 'b' body, 'l' leg).
-Needs Pillow and numpy.
+Usage: generate-r-art.py [OUT.rs]   (then run `cargo fmt`)
+The soft-notch R is mostly rectangles, so it is drawn from measured rectangles (below),
+snapped to the 2x3 sextant sub-cell grid of each width. Cells are about 8x16 px, so
+rows = width * 480 / 415 / 2. Each cell is one char of GLYPHS (sextant) and one of
+CLASSES (' ', 'b' body, 'l' leg). Needs numpy.
 """
 import sys
 import numpy as np
-from PIL import Image
 
-SRC = sys.argv[1] if len(sys.argv) > 1 else "tui/assets/r_logo.png"
-OUT = sys.argv[2] if len(sys.argv) > 2 else "tui/src/logo_art.rs"
+# The R is a handful of rectangles (SVG viewBox art, measured on r_logo.png, 415x480).
+# Edges are fractions of the logo box, snapped to the sub-cell grid, so every edge is
+# straight and the counter is a clean rectangle. No image filtering, no stray cells.
+OUT = sys.argv[1] if len(sys.argv) > 1 else "tui/src/logo_art.rs"
 WIDTHS = range(6, 29)
+ASPECT = 480 / 415  # logo height / width
 
-img = Image.open(SRC).convert("RGBA")
-body = Image.fromarray(np.asarray(img)[..., 0])
-leg = Image.fromarray(np.asarray(img)[..., 1])
+# (x0, y0, x1, y1) in 0..1
+BAR = (0.0, 0.0, 1.0, 0.46)  # top bar, full width
+BOWL = (0.0, 0.0, 0.675, 0.72)  # bowl and stem body to the notch
+STEM = (0.0, 0.0, 0.325, 1.0)
+COUNTER = (0.325, 0.246, 0.64, 0.444)  # hole
+LEG = (0.69, 0.72, 1.0, 1.0)  # terracotta block, whole-cell snapped
+# Convex corners rounded by one sub-cell when the logo is big enough.
+ROUND_FROM = 14
 
 
 def glyph(mask):
@@ -35,21 +40,43 @@ def glyph(mask):
 
 
 def grid(width):
-    height = max(1, round(width * img.height / img.width / 2))
-    size = (width * 2, height * 3)
-    b = np.asarray(body.resize(size, Image.BOX)) >= 128
-    l = np.asarray(leg.resize(size, Image.BOX)) >= 128
+    height = max(1, round(width * ASPECT / 2))
+    nx, ny = width * 2, height * 3
+    cells = np.zeros((ny, nx), np.uint8)  # 0 none, 1 body, 2 leg
+
+    def box(r, whole=False):
+        sx, sy = (2, 3) if whole else (1, 1)
+        x0 = round(r[0] * nx / sx) * sx
+        x1 = round(r[2] * nx / sx) * sx
+        y0 = round(r[1] * ny / sy) * sy
+        y1 = round(r[3] * ny / sy) * sy
+        return x0, y0, x1, y1
+
+    for r in (BAR, BOWL, STEM):
+        x0, y0, x1, y1 = box(r, whole=r is BOWL)
+        cells[y0:y1, x0:x1] = 1
+    x0, y0, x1, y1 = box(COUNTER)
+    cells[y0:y1, x0:x1] = 0
+    lx0, ly0, lx1, ly1 = box(LEG, whole=True)
+    cells[ly0:ly1, lx0:lx1] = 2
+    if width >= ROUND_FROM:
+        stem_x1 = round(STEM[2] * nx)
+        for y, x in (
+            (0, 0), (0, nx - 1), (ny - 1, 0), (ny - 1, stem_x1 - 1),
+            (ly0, lx0), (ly0, lx1 - 1), (ly1 - 1, lx0), (ly1 - 1, lx1 - 1),
+        ):
+            cells[y, x] = 0
     glyphs, classes = [], []
     for y in range(height):
         g, c = "", ""
         for x in range(width):
             mask, nb, nl = 0, 0, 0
             for i in range(6):
-                sy, sx = y * 3 + i // 2, x * 2 + i % 2
-                if b[sy, sx] or l[sy, sx]:
+                v = cells[y * 3 + i // 2, x * 2 + i % 2]
+                if v:
                     mask |= 1 << i
-                    nl += bool(l[sy, sx])
-                    nb += bool(b[sy, sx] and not l[sy, sx])
+                    nl += v == 2
+                    nb += v == 1
             g += glyph(mask)
             c += " " if mask == 0 else ("l" if nl > nb else "b")
         glyphs.append(g)
