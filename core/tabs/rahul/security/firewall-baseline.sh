@@ -72,6 +72,7 @@ promptRule() {
     printf '%s\n' "$listeners"
 
     printf '%s' 'Trusted admin IP address or network in CIDR notation '
+    source_input=""
     readMenuChoice source_input || exit 0
     source=$(
         python3 - "$source_input" <<'PY'
@@ -123,6 +124,7 @@ PY
         'Keep your working SSH session and recovery console open. Save the current rules before applying.' \
         'Test a fresh connection from the approved source, then check broader legacy rules before retiring them.'
     printf '%s' 'Type APPLY to add this rule: '
+    answer=""
     readMenuChoice answer || exit 0
     [ "$answer" = APPLY ] || exit 0
     if isDryRun; then

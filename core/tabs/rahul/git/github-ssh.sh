@@ -17,6 +17,7 @@ ask() {
     while :; do
         printf "%b" "${CYAN}$2: ${RC}"
         readMenuChoice "$1" || exit 1
+        # eval only gets internal variable names from this script, never user input.
         eval "[ -n \"\$$1\" ]" && return 0
         printf "%b\n" "${YELLOW}A value is required${RC}"
     done

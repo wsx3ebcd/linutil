@@ -40,7 +40,10 @@ ask() {
         printf "%s: " "$2"
     fi
     reply=""
+    # reply is read by the eval below
+    # shellcheck disable=SC2034
     IFS= read -r reply || reply=""
+    # eval only gets internal variable names from this script, never user input.
     eval "$1=\${reply:-\$3}"
 }
 

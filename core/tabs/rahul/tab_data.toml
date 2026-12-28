@@ -222,7 +222,7 @@ multi_select = false
 name = "Input Leap Client"
 description = "Runs the Input Leap client as a systemd user service that restarts itself when it hangs (socket stuck in CLOSE-WAIT after a clipboard error). Server address and screen name come from ~/.config/rahul/remote.env or are asked. Replaces the old autostart entry"
 script = "remote/input-leap-client.sh"
-task_list = "SS"
+task_list = "FM SS"
 multi_select = false
 
 [[data.entries]]
