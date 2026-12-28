@@ -21,6 +21,45 @@ description: Every script in Linutil, grouped by tab and category, with a short 
 
 - **Check dwm-titus bindings**: Read only check that branding, quickshell, LightDM, wallpapers, prompt and ThinkPad batteries match the dwm-titus repo.
 
+### AI tools
+
+- **Antigravity (App, IDE, CLI)**: Installs, updates or removes Google Antigravity: Desktop App, IDE and the agy CLI, under ~/.local. Menu asks which one, or all. Can also sign the App out and keep conversations, or erase everything (asks you to type ERASE). Reuses an IDE tar.gz from ~/Downloads.
+- **Cline (CLI)**: Installs or updates Cline with npm install -g. Installs npm first if missing. Asks for sudo only if the npm prefix is not writable.
+- **Cursor**: Installs or updates the Cursor editor from Cursor's own package repository (dnf, zypper, apt, or AUR helper), so it updates with the system. Asks sudo for the repo and package. Asks before updating when already installed.
+- **Cursor Agent (CLI)**: Installs or updates the Cursor Agent CLI with Cursor's official installer script. No prompts.
+- **Gemini CLI**: Installs or updates the Google Gemini CLI (@google/gemini-cli) with npm. Installs npm first if missing.
+- **Herdr AI Runtime**: Installs Herdr, Gemini CLI, Antigravity CLI, optional AionUi, Herdr integrations for installed agents, the Herdr skill, and a herdr-workspace launcher. Asks for the start directory (or HERDR_WORKDIR in ~/.config/rahul/herdr.env) and a few yes/no questions.
+- **Kilo CLI**: Installs or updates the Kilo AI CLI with Kilo's official installer script. No prompts.
+- **Kiro CLI**: Installs or updates the Kiro CLI with Kiro's official installer script. No prompts.
+- **Kiro IDE**: Installs Kiro IDE from the kiro-ide tar.gz you downloaded from kiro.dev. Asks for the archive path (newest in ~/Downloads is the default). Installs under ~/.local with a kiro-ide launcher, icon and desktop entry.
+- **OpenAI Codex CLI**: Installs or updates the OpenAI Codex CLI (@openai/codex) with npm. Installs npm first if missing.
+- **OpenCode CLI**: Installs or updates the OpenCode AI CLI with OpenCode's official installer script. No prompts.
+- **OpenHands CLI**: Installs or updates the OpenHands CLI with uv tool install. Needs uv already installed.
+- **OpenHands Desktop UI**: Adds an app-menu entry that starts the OpenHands web UI and opens it in the browser. Needs the OpenHands CLI installed first.
+- **Orca ADE**: Installs or updates Orca ADE (parallel AI coding agents in git worktrees) from its latest GitHub release: rpm or deb, AUR helper, or AppImage. Asks sudo for the package. Asks before reinstalling.
+- **Pi CLI**: Installs or updates the Pi AI CLI with Pi's official installer script. No prompts.
+- **Traycer AI**: Installs or updates the Traycer desktop app from its latest GitHub release: rpm or deb, AUR helper, or AppImage. Asks sudo for the package. Asks before reinstalling.
+- **Traycer AI (IDE entry)**: Same as Traycer AI: runs the Traycer desktop installer.
+- **Traycer CLI**: Installs or updates the Traycer AI CLI (@traycerai/cli) with npm. Installs npm first if missing.
+
+### Remote
+
+- **Client SSH**: Add a short SSH alias (and optional -ts Tailscale alias) to ~/.ssh/config. Asks for destination, host, port, user and key; creates or verifies a passphrase-protected Ed25519 key; needs APPLY. Defaults from ~/.config/rahul/ssh.env
+- **Home Lab SSH Setup**: Audit this machine's OpenSSH client and server first, then optionally run the client alias and server hardening steps. Each step asks before changing anything
+- **RustDesk Remote Desktop**: Installs RustDesk (official RPM on Fedora, .deb on Debian, AUR or Flatpak elsewhere). Asks whether to set an unattended-access password, start it at boot and show the tray icon at login. Reads an optional private relay server from ~/.config/rahul/remote.env
+- **Server SSH**: Audit OpenSSH, then install a key-only authentication drop-in after you confirm the admin account, the verified SSH port and a typed APPLY. Rolls back on a failed check
+- **Tailscale VPN**: Installs Tailscale with the official installer and enables tailscaled. Asks for a device name and an optional auth key (or uses ~/.config/rahul/remote.env), whether to turn Tailscale SSH off, allow your user to manage it without sudo, and start the tray at login
+
+### Git
+
+- **GitHub Desktop Plus**: Adds the official Desktop Plus repository (GitHub Desktop fork with Copilot commit messages, GitLab and Bitbucket) and installs it. Skips if already installed. Asks for nothing.
+- **GitHub SSH Key**: Creates an Ed25519 key in ~/.ssh, points github.com at it, sets the global git name and email, and tests the connection. Asks for your git name, email and device name, and for a key passphrase.
+
+### Security
+
+- **Architecture Setup**: Creates the RahulOS workspace: git vault in ~/work/.work, project folders and .agent/AGENTS.md symlinks. Reads the vault remote from ~/.config/rahul/security.env or asks for it, and can run the GitHub SSH setup first.
+- **Firewall Baseline**: Audits listening ports and firewalld or UFW rules. If you give the SSH port, a trusted source and confirm with APPLY, it allows that one port from that source.
+
 ## Applications Setup
 
 - **Alacritty**: Alacritty is a modern terminal emulator that comes with sensible defaults, but allows for extensive configuration. By integrating with other applications, rather than reimplementing their functionality, it manages to provide a flexible set of features with high performance. The supported platforms currently consist of BSD, Linux, macOS and Windows. This command installs and configures alacritty terminal emulator.

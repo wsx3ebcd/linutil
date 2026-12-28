@@ -43,3 +43,202 @@ description = "Read only check that branding, quickshell, LightDM, wallpapers, p
 script = "checks-bindings.sh"
 task_list = ""
 multi_select = false
+
+[[data]]
+name = "AI tools"
+
+[[data.entries]]
+name = "Antigravity (App, IDE, CLI)"
+description = "Installs, updates or removes Google Antigravity: Desktop App, IDE and the agy CLI, under ~/.local. Menu asks which one, or all. Can also sign the App out and keep conversations, or erase everything (asks you to type ERASE). Reuses an IDE tar.gz from ~/Downloads."
+script = "ai-tools/antigravity.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Cline (CLI)"
+description = "Installs or updates Cline with npm install -g. Installs npm first if missing. Asks for sudo only if the npm prefix is not writable."
+script = "ai-tools/cline.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Cursor"
+description = "Installs or updates the Cursor editor from Cursor's own package repository (dnf, zypper, apt, or AUR helper), so it updates with the system. Asks sudo for the repo and package. Asks before updating when already installed."
+script = "ai-tools/cursor.sh"
+task_list = "I"
+multi_select = false
+
+[[data.entries]]
+name = "Cursor Agent (CLI)"
+description = "Installs or updates the Cursor Agent CLI with Cursor's official installer script. No prompts."
+script = "ai-tools/cursor-cli.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Gemini CLI"
+description = "Installs or updates the Google Gemini CLI (@google/gemini-cli) with npm. Installs npm first if missing."
+script = "ai-tools/gemini-cli.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Herdr AI Runtime"
+description = "Installs Herdr, Gemini CLI, Antigravity CLI, optional AionUi, Herdr integrations for installed agents, the Herdr skill, and a herdr-workspace launcher. Asks for the start directory (or HERDR_WORKDIR in ~/.config/rahul/herdr.env) and a few yes/no questions."
+script = "ai-tools/herdr.sh"
+task_list = "I FM SS"
+multi_select = false
+
+[[data.entries]]
+name = "Kilo CLI"
+description = "Installs or updates the Kilo AI CLI with Kilo's official installer script. No prompts."
+script = "ai-tools/kilo-cli.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Kiro CLI"
+description = "Installs or updates the Kiro CLI with Kiro's official installer script. No prompts."
+script = "ai-tools/kiro-cli.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Kiro IDE"
+description = "Installs Kiro IDE from the kiro-ide tar.gz you downloaded from kiro.dev. Asks for the archive path (newest in ~/Downloads is the default). Installs under ~/.local with a kiro-ide launcher, icon and desktop entry."
+script = "ai-tools/kiro-ide.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "OpenAI Codex CLI"
+description = "Installs or updates the OpenAI Codex CLI (@openai/codex) with npm. Installs npm first if missing."
+script = "ai-tools/codex-cli.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "OpenCode CLI"
+description = "Installs or updates the OpenCode AI CLI with OpenCode's official installer script. No prompts."
+script = "ai-tools/opencode-cli.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "OpenHands CLI"
+description = "Installs or updates the OpenHands CLI with uv tool install. Needs uv already installed."
+script = "ai-tools/openhands-cli.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "OpenHands Desktop UI"
+description = "Adds an app-menu entry that starts the OpenHands web UI and opens it in the browser. Needs the OpenHands CLI installed first."
+script = "ai-tools/openhands-ide.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Orca ADE"
+description = "Installs or updates Orca ADE (parallel AI coding agents in git worktrees) from its latest GitHub release: rpm or deb, AUR helper, or AppImage. Asks sudo for the package. Asks before reinstalling."
+script = "ai-tools/orca.sh"
+task_list = "I MP FM"
+multi_select = false
+
+[[data.entries]]
+name = "Pi CLI"
+description = "Installs or updates the Pi AI CLI with Pi's official installer script. No prompts."
+script = "ai-tools/pi-cli.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Traycer AI"
+description = "Installs or updates the Traycer desktop app from its latest GitHub release: rpm or deb, AUR helper, or AppImage. Asks sudo for the package. Asks before reinstalling."
+script = "ai-tools/traycer.sh"
+task_list = "I MP FM"
+multi_select = false
+
+[[data.entries]]
+name = "Traycer AI (IDE entry)"
+description = "Same as Traycer AI: runs the Traycer desktop installer."
+script = "ai-tools/traycer-ide.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Traycer CLI"
+description = "Installs or updates the Traycer AI CLI (@traycerai/cli) with npm. Installs npm first if missing."
+script = "ai-tools/traycer-cli.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data]]
+name = "Remote"
+
+[[data.entries]]
+name = "Client SSH"
+description = "Add a short SSH alias (and optional -ts Tailscale alias) to ~/.ssh/config. Asks for destination, host, port, user and key; creates or verifies a passphrase-protected Ed25519 key; needs APPLY. Defaults from ~/.config/rahul/ssh.env"
+script = "remote/ssh-client-alias.sh"
+task_list = "I FM"
+multi_select = false
+
+[[data.entries]]
+name = "Home Lab SSH Setup"
+description = "Audit this machine's OpenSSH client and server first, then optionally run the client alias and server hardening steps. Each step asks before changing anything"
+script = "remote/home-lab-ssh.sh"
+task_list = "I FM SS"
+multi_select = false
+
+[[data.entries]]
+name = "RustDesk Remote Desktop"
+description = "Installs RustDesk (official RPM on Fedora, .deb on Debian, AUR or Flatpak elsewhere). Asks whether to set an unattended-access password, start it at boot and show the tray icon at login. Reads an optional private relay server from ~/.config/rahul/remote.env"
+script = "remote/rustdesk.sh"
+task_list = "I SS"
+multi_select = false
+
+[[data.entries]]
+name = "Server SSH"
+description = "Audit OpenSSH, then install a key-only authentication drop-in after you confirm the admin account, the verified SSH port and a typed APPLY. Rolls back on a failed check"
+script = "remote/secure-ssh.sh"
+task_list = "PFM SS"
+multi_select = false
+
+[[data.entries]]
+name = "Tailscale VPN"
+description = "Installs Tailscale with the official installer and enables tailscaled. Asks for a device name and an optional auth key (or uses ~/.config/rahul/remote.env), whether to turn Tailscale SSH off, allow your user to manage it without sudo, and start the tray at login"
+script = "remote/tailscale.sh"
+task_list = "I FM SS"
+multi_select = false
+
+[[data]]
+name = "Git"
+
+[[data.entries]]
+name = "GitHub Desktop Plus"
+description = "Adds the official Desktop Plus repository (GitHub Desktop fork with Copilot commit messages, GitLab and Bitbucket) and installs it. Skips if already installed. Asks for nothing."
+script = "git/github-desktop-plus.sh"
+task_list = "I"
+multi_select = false
+
+[[data.entries]]
+name = "GitHub SSH Key"
+description = "Creates an Ed25519 key in ~/.ssh, points github.com at it, sets the global git name and email, and tests the connection. Asks for your git name, email and device name, and for a key passphrase."
+script = "git/github-ssh.sh"
+multi_select = false
+
+[[data]]
+name = "Security"
+
+[[data.entries]]
+name = "Architecture Setup"
+description = "Creates the RahulOS workspace: git vault in ~/work/.work, project folders and .agent/AGENTS.md symlinks. Reads the vault remote from ~/.config/rahul/security.env or asks for it, and can run the GitHub SSH setup first."
+script = "security/architecture.sh"
+multi_select = false
+
+[[data.entries]]
+name = "Firewall Baseline"
+description = "Audits listening ports and firewalld or UFW rules. If you give the SSH port, a trusted source and confirm with APPLY, it allows that one port from that source."
+script = "security/firewall-baseline.sh"
+task_list = "PFM"
+multi_select = false
