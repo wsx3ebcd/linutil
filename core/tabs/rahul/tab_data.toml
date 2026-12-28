@@ -5,7 +5,7 @@ name = "Setup"
 
 [[data.entries]]
 name = "Auto setup"
-description = "Detects laptop or desktop, then installs dwm-titus dev (assets, wallpapers), the LightDM theme and patched greeter, the machine rules, the dwm profile and optionally mybash with a profile picker. Ends with the bindings check. RAHUL_DRY_RUN=1, RAHUL_PROFILE=auto|laptop|desktop, RAHUL_MYBASH=yes|no and RAHUL_THEME=<name> are honored."
+description = "Detects laptop or desktop, then installs dwm-titus dev (assets, wallpapers), the Dell 5820 GPU and boot fixes (only on a Precision 5820), the LightDM theme and patched greeter, the machine rules, the dwm profile and optionally mybash with a profile picker. Ends with the bindings check. RAHUL_DRY_RUN=1, RAHUL_PROFILE=auto|laptop|desktop, RAHUL_MYBASH=yes|no and RAHUL_THEME=<name> are honored."
 script = "auto-setup.sh"
 task_list = "I MP SS FM"
 multi_select = false
@@ -39,6 +39,13 @@ name = "LightDM"
 description = "LightDM config, greeter theme, wallpaper and avatar, plus the patched greeter when it is not installed yet."
 script = "part-lightdm.sh"
 task_list = "I MP FM"
+multi_select = false
+
+[[data.entries]]
+name = "Dell 5820 GPU and boot fixes"
+description = "Dell Precision 5820 only (refuses other machines unless RAHUL_5820_FORCE=1). GTX 1050 draws the desktop, RTX 3060 stays for compute: NVIDIA GSP off, nouveau blocked, nvidia-drm and nvidia-uvm loaded early, Xorg layout-1050 (bus IDs found with lspci), LightDM GPU wait and X layout, 1920x1080 GRUB, console and video=DP-1 kernel argument, gpu-boot-check. Backs up every file it replaces and writes an undo script. RAHUL_5820_RENDER=<dir> writes the files there and changes nothing. RustDesk is separate (Remote > RustDesk)."
+script = "hw-dell-5820.sh"
+task_list = "I FM SS"
 multi_select = false
 
 [[data.entries]]

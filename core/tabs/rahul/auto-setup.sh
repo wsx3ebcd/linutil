@@ -9,6 +9,7 @@ chooseMachine
 sudoOnce
 stepDwmTitus
 stepHostname
+stepDell5820
 stepLightdm
 stepMachine "$RAHUL_KIND"
 stepProfile "$RAHUL_KIND"

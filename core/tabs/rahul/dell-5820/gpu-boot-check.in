@@ -1,0 +1,66 @@
+#!/bin/bash
+# Post-boot GPU check for the Dell 5820 (1050 = display, 3060 = compute).
+# Run as rahul after login. Exit 1 if any check fails.
+set -u
+user_home=$(getent passwd "${SUDO_USER:-$USER}" | cut -d: -f6)
+xlog=$user_home/.local/share/xorg/Xorg.0.log
+fail=0
+res() { if [[ $1 == 0 ]]; then echo "PASS  $2"; else echo "FAIL  $2${3:+ -> $3}"; fail=1; fi; }
+
+# a) X log clean
+if [[ ! -r $xlog ]]; then
+    res 1 "a) Xorg log clean" "no log at $xlog"
+else
+    hits=$(grep -c -E "Failing initialization|Base Mosaic|NVIDIA\(G0\)" "$xlog")
+    res $(( hits > 0 )) "a) Xorg log clean (no Failing initialization / Base Mosaic / NVIDIA(G0))" "$hits matching lines"
+fi
+
+# a2) No (EE) line in the X log, except the one allowed line and the legend
+if [[ -r $xlog ]]; then
+    ee=$(grep -F "(EE)" "$xlog" \
+        | grep -v -F "(EE) NVIDIA(GPU-1): Failed to acquire modesetting permission." \
+        | grep -v -F "(WW) warning, (EE) error")
+    n=$(grep -c . <<<"$ee")
+    res $(( n > 0 )) "a2) no other (EE) lines in Xorg log" "$n lines: $(head -3 <<<"$ee" | tr '\n' ';')"
+fi
+
+# b) Kernel log clean
+jk() { journalctl -b -k --no-pager 2>/dev/null || sudo -n journalctl -b -k --no-pager; }
+hits=$(jk | grep -c -E "Xid|RmInitAdapter")
+res $(( hits > 0 )) "b) kernel log clean (no Xid / RmInitAdapter)" "$hits matching lines"
+
+# c) Both GPUs seen
+gpus=$(nvidia-smi -L 2>&1)
+ok=1; grep -q "GTX 1050" <<<"$gpus" && grep -q "RTX 3060" <<<"$gpus" && ok=0
+res $ok "c) nvidia-smi lists GTX 1050 and RTX 3060"
+
+# d) Xorg on the 1050 only; any Xorg (type G or C) on the 3060 fails
+pids=$(nvidia-smi -q -d PIDS 2>/dev/null | awk '/^GPU /{bus=$2} /Name *:/{sub(/.*: */,""); print bus" "$0}')
+on1050=$(grep -i "@SLOT_1050@" <<<"$pids" | grep -c -i Xorg)
+on3060=$(grep -i "@SLOT_3060_UP@" <<<"$pids" | grep -c -i Xorg)
+ok=1; (( on1050 > 0 && on3060 == 0 )) && ok=0
+res $ok "d) Xorg on GTX 1050 only (none on 3060)" "on 1050: $on1050, on 3060: $on3060"
+
+# e) No compute (type C) process on the 1050
+c1050=$(nvidia-smi --query-compute-apps=pid,process_name,gpu_bus_id --format=csv,noheader 2>/dev/null | grep -i "@SLOT_1050@")
+ok=1; [[ -z $c1050 ]] && ok=0
+res $ok "e) no compute process on GTX 1050" "$(tr '\n' ';' <<<"$c1050")"
+
+# f) 1920x1080 on the desktop (xrandr DP-0) and on the kernel console.
+# This kernel has no /sys/class/graphics/fb0 (CONFIG_FB_DEVICE off), so the
+# console falls back to tty2 size: font ter-v18b is 10x18 -> 192 cols x 60 rows.
+xr=$(DISPLAY=${DISPLAY:-:0} xrandr --current 2>/dev/null | grep "^DP-0 ")
+ok=1; grep -q " 1920x1080+" <<<"$xr" && ok=0
+res $ok "f1) xrandr DP-0 at 1920x1080" "$xr"
+if [[ -r /sys/class/graphics/fb0/virtual_size ]]; then
+    vs=$(cat /sys/class/graphics/fb0/virtual_size)
+    ok=1; [[ $vs == 1920,1080 ]] && ok=0
+    res $ok "f2) fb0 virtual_size 1920,1080" "$vs"
+else
+    ts=$(sudo -n stty -F /dev/tty2 size 2>/dev/null)
+    # 1920x1080 = 240x67 at 8x16 font, or 192x60 at 10x18 (ter-v18b)
+    ok=1; [[ $ts == "67 240" || $ts == "60 192" ]] && ok=0
+    res $ok "f2) console 1920x1080 (tty2 67x240 at 8x16 or 60x192 at 10x18; no fb0 in sysfs)" "tty2 rows cols: ${ts:-unreadable}"
+fi
+
+exit $fail

@@ -1,0 +1,4 @@
+# Dell 5820: let NVIDIA register both GPUs before Xorg probes them
+# (same wait as ~/.bash_profile). The leading "-" lets LightDM start on timeout.
+[Service]
+ExecStartPre=-/bin/sh -c 'set -- /dev/dri/by-path/pci-@BDF_1050@-card; [ -d /sys/bus/pci/devices/@BDF_3060@ ] && set -- "$$@" /dev/dri/by-path/pci-@BDF_3060@-card; exec /usr/bin/udevadm wait --timeout=12 "$$@"'

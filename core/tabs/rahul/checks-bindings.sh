@@ -39,6 +39,10 @@ hasStaticHostname() {
     case "$name" in "" | fedora | localhost | localhost.localdomain) return 1 ;; esac
 }
 isThinkPad() { grep -qi thinkpad /sys/devices/virtual/dmi/id/product_family; }
+isDell5820() { grep -qi "Precision 5820" /sys/class/dmi/id/product_name; }
+# Dell 5820 only: the live system matches the files in ./dell-5820 (bus IDs aside).
+has5820Layout() { grep -q 'layout-1050' /etc/X11/xorg.conf.d/10-nvidia-display.conf && grep -q 'layout-1050' /etc/lightdm/lightdm.conf.d/50-dell-5820-xserver.conf; }
+hasKernelArg() { grep -qF -- "$1" /proc/cmdline; }
 starshipHasTheme() { head -2 "$HOME/.config/starship.toml" | grep -qi "$1"; }
 
 runChecks() {
@@ -70,6 +74,17 @@ runChecks() {
         check "BAT0 present" fileExists /sys/class/power_supply/BAT0/capacity
         check "BAT1 present" fileExists /sys/class/power_supply/BAT1/capacity
         check "TLP active" systemctl is-active tlp
+    fi
+
+    if isDell5820 2>/dev/null; then
+        check "5820: GSP off" grep -qx 'options nvidia NVreg_EnableGpuFirmware=0' /etc/modprobe.d/nvidia-gsp.conf
+        check "5820: nvidia-drm loaded early" grep -qx nvidia-drm /etc/modules-load.d/50-dell-5820-nvidia.conf
+        check "5820: Xorg and LightDM layout-1050" has5820Layout
+        check "5820: LightDM waits for the GPUs" fileExists /etc/systemd/system/lightdm.service.d/50-dell-5820-wait-gpu.conf
+        check "5820: video=DP-1 on the running kernel" hasKernelArg 'video=DP-1:1920x1080@60'
+        check "5820: nouveau blocked on the running kernel" hasKernelArg 'modprobe.blacklist=nouveau'
+        check "5820: GRUB 1920x1080" grep -qx 'GRUB_GFXMODE=1920x1080' /etc/default/grub
+        check "5820: gpu-boot-check installed" fileExists /usr/local/bin/gpu-boot-check
     fi
 
     printf "\n%b\n" "${CYAN}Passed: $PASS  Failed: $FAIL${RC}"

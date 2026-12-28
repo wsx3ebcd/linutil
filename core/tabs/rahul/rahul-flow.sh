@@ -136,6 +136,18 @@ stepHostname() {
     runStep "Static hostname" system-hostname.sh
 }
 
+# Dell Precision 5820 only: GPU layout, kernel args, early nvidia load. Other
+# machines skip it without noise (the script itself refuses them too).
+isDell5820() {
+    grep -qi "Precision 5820" "${RAHUL_DMI_DIR:-/sys/class/dmi/id}/product_name" 2>/dev/null
+}
+
+stepDell5820() {
+    if isDell5820; then
+        runStep "Dell Precision 5820 GPU and boot fixes" hw-dell-5820.sh
+    fi
+}
+
 stepLightdm() {
     runStep "LightDM theme, wallpaper, avatar" system-lightdm-theme.sh
     if ! command_exists rpm; then

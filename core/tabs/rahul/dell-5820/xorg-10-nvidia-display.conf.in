@@ -1,0 +1,32 @@
+# Display = GTX 1050 only. RTX 3060 is compute only (CUDA, NVENC).
+# Overrides the driver default SLI Auto + BaseMosaic on from
+# /usr/share/X11/xorg.conf.d/nvidia.conf.
+# Monitor timings stay in 90-dwm-titus-display.conf (dwm-display-setup).
+# startx passes -layout layout-1050 (see ~/.bash_profile).
+
+Section "ServerFlags"
+    Option "AutoAddGPU" "false"
+    Option "AllowNVIDIAGPUScreens" "false"
+EndSection
+
+Section "ServerLayout"
+    Identifier "layout-1050"
+    Screen 0 "screen-1050" 0 0
+    Option "AutoAddGPU" "false"
+    Option "AllowNVIDIAGPUScreens" "false"
+EndSection
+
+Section "Device"
+    Identifier "dev-1050"
+    Driver "nvidia"
+    BusID "@XORG_BUSID_1050@"
+    Option "SLI" "Off"
+    Option "BaseMosaic" "off"
+    Option "AllowEmptyInitialConfiguration" "true"
+    Option "ForceFullCompositionPipeline" "true"
+EndSection
+
+Section "Screen"
+    Identifier "screen-1050"
+    Device "dev-1050"
+EndSection
