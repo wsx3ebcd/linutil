@@ -211,7 +211,7 @@ warnUserUnit() {
 }
 
 checkEnv
-installRustDesk
+installRustDesk || exit 1
 configureServer
 setPassword
 enableService
