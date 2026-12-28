@@ -36,7 +36,7 @@ multi_select = false
 
 [[data.entries]]
 name = "Keyring unlock"
-description = "Opens the passwordless login keyring at every login so apps never show an unlock prompt. Waits for the real gnome-keyring daemon, replaces a stuck one, and retries on failure (user service unlock-login-keyring)."
+description = "Opens the passwordless login keyring at every login so apps never show an unlock prompt. Waits for the real gnome-keyring daemon, replaces a stuck one, and retries on failure (user service unlock-login-keyring). Also points a startx ~/.xinitrc at the systemd user bus instead of a private dbus-run-session bus (backup kept)."
 script = "system-keyring-unlock.sh"
 task_list = "SS"
 multi_select = false

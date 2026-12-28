@@ -1,5 +1,7 @@
 #!/bin/sh -e
 
+# Run from this script's own folder so it also works by absolute path.
+cd "$(dirname "$0")"
 . ../common-script.sh
 . ./rahul-common.sh
 
@@ -119,6 +121,10 @@ def stop_daemon():
     while time.monotonic() < deadline and os.path.exists(SOCKET_PATH):
         time.sleep(0.1)
     if os.path.exists(SOCKET_PATH):
+        subprocess.run(
+            ["systemctl", "--user", "stop", "gnome-keyring-daemon.service"],
+            check=False, capture_output=True, timeout=30,
+        )
         subprocess.run(["pkill", "-x", "gnome-keyring-d"], check=False)
         time.sleep(1)
         try:
@@ -128,8 +134,21 @@ def stop_daemon():
 
 
 def activate_daemon():
-    # D-Bus activation is the same path apps use, so the daemon that comes up
-    # is the one that owns org.freedesktop.secrets.
+    # Start the packaged user unit (gnome-keyring-daemon.service, socket
+    # activated, control dir %t/keyring). It joins the systemd user bus, the
+    # one every service and the desktop share. D-Bus name activation is only a
+    # fallback: dbus-broker can keep an old activation for the name pending
+    # forever when the activated process exits without taking the name, and
+    # then a new StartServiceByName just waits behind it.
+    started = subprocess.run(
+        ["systemctl", "--user", "start", "gnome-keyring-daemon.service"],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=30,
+    )
+    if started.returncode == 0:
+        return
     subprocess.run(
         [
             "busctl", "--user", "--timeout=10", "call",
@@ -299,6 +318,8 @@ Description=Unlock GNOME login keyring for default Secret Service access
 After=graphical-session.target
 Before=xdg-desktop-autostart.target
 PartOf=graphical-session.target
+Wants=gnome-keyring-daemon.socket
+After=gnome-keyring-daemon.socket
 StartLimitIntervalSec=300
 StartLimitBurst=5
 
@@ -313,6 +334,31 @@ RestartSec=5
 [Install]
 WantedBy=graphical-session.target
 UNITEOF
+}
+
+fixXinitrc() {
+    # startx with dbus-run-session makes a second, private session bus: the
+    # desktop apps use it while services use the systemd user bus, so the
+    # keyring this unit opens is not the one the apps see. Put dwm on the user
+    # bus when it exists. Backup: ~/.xinitrc.before-keyring-fix.
+    rc="$HOME/.xinitrc"
+    [ -f "$rc" ] || return 0
+    grep -q "dbus-run-session -- sh -c 'exec dwm'" "$rc" || return 0
+    grep -q 'DBUS_SESSION_BUS_ADDRESS="unix:path=' "$rc" && return 0
+    cp -p "$rc" "$rc.before-keyring-fix"
+    awk '
+        /^exec dbus-run-session -- sh -c .exec dwm.$/ && !done {
+            print "# Use the systemd user bus when it exists (one bus for services and apps)."
+            print "bus=\"${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus\""
+            print "if [ -S \"$bus\" ]; then"
+            print "    export DBUS_SESSION_BUS_ADDRESS=\"unix:path=$bus\""
+            print "    exec dwm"
+            print "fi"
+            done = 1
+        }
+        { print }
+    ' "$rc.before-keyring-fix" >"$rc"
+    printf "%b\n" "${YELLOW}~/.xinitrc now uses the systemd user bus; log out and start X again${RC}"
 }
 
 setup() {
@@ -331,10 +377,13 @@ setup() {
     mkdir -p "$BIN_DIR" "$UNIT_DIR"
     writeHelper
     writeUnit
+    fixXinitrc
     # An XDG autostart copy would run it a second time.
     old="$HOME/.config/autostart/unlock-login-keyring.desktop"
     [ -f "$old" ] && mv "$old" "$old.disabled-by-rahul-tab"
     systemctl --user daemon-reload
+    # Packaged socket unit: the daemon starts on the systemd user bus on first use.
+    systemctl --user enable --now gnome-keyring-daemon.socket || true
     systemctl --user enable "$UNIT"
     systemctl --user restart "$UNIT" || printf "%b\n" "${YELLOW}Unit failed now; it retries at login. Check: journalctl --user -u unlock-login-keyring${RC}"
     printf "%b\n" "${GREEN}$UNIT enabled${RC}"
