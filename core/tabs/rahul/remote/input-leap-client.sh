@@ -101,9 +101,24 @@ setup() {
     mkdir -p "$BIN_DIR" "$UNIT_DIR"
     writeWrapper
     writeUnit
-    # The old XDG autostart entry would start a second client.
-    old="$HOME/.config/autostart/input-leap-client.desktop"
-    [ -f "$old" ] && mv "$old" "$old.disabled-by-rahul-tab"
+    # Any other autostart entry that runs input-leapc starts a second client.
+    # systemd-xdg-autostart-generator reads EVERY file in the autostart dir,
+    # whatever its extension, so a renamed copy still runs: move it out.
+    keep="$HOME/.config/rahul-disabled-autostart"
+    for f in "$HOME"/.config/autostart/*; do
+        [ -f "$f" ] || continue
+        grep -qs 'input-leapc' "$f" || continue
+        mkdir -p "$keep"
+        mv -f "$f" "$keep/$(basename "$f")"
+        printf "%b\n" "${YELLOW}moved old autostart entry $f to $keep${RC}"
+    done
+    # System-wide entries: hide them for this user only.
+    for f in /etc/xdg/autostart/*; do
+        [ -f "$f" ] || continue
+        grep -qs 'input-leapc' "$f" || continue
+        mkdir -p "$HOME/.config/autostart"
+        printf '[Desktop Entry]\nType=Application\nName=%s\nHidden=true\n' "$(basename "$f" .desktop)" >"$HOME/.config/autostart/$(basename "$f")"
+    done
     systemctl --user daemon-reload
     systemctl --user enable "$UNIT"
     pkill -x input-leapc 2>/dev/null || true
