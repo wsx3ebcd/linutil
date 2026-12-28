@@ -361,6 +361,25 @@ fixXinitrc() {
     printf "%b\n" "${YELLOW}~/.xinitrc now uses the systemd user bus; log out and start X again${RC}"
 }
 
+# The helper gives an empty login keyring a random password and stores it in
+# PASSWORD_FILE. Ask before that first re-key; skip when the file exists.
+confirmRekey() {
+    [ -f "$HOME/.local/share/keyrings/login-password" ] && return 0
+    printf "%b\n" "${YELLOW}This sets a random password on your login keyring and saves it in${RC}"
+    printf "%b\n" "${YELLOW}~/.local/share/keyrings/login-password (mode 600), next to the keyring.${RC}"
+    printf "%b\n" "${YELLOW}Anyone who can read your home directory can read both.${RC}"
+    printf "%b" "${YELLOW}Continue? [y/N]: ${RC}"
+    answer=""
+    readMenuChoice answer || answer=""
+    case "$answer" in
+        y | Y | yes | YES) return 0 ;;
+        *)
+            printf "%b\n" "${RED}Cancelled, nothing changed${RC}"
+            exit 0
+            ;;
+    esac
+}
+
 setup() {
     command_exists busctl || {
         printf "%b\n" "${RED}busctl (systemd) is required${RC}"
@@ -374,6 +393,7 @@ setup() {
         printf "%b\n" "${YELLOW}[dry-run] would install $BIN_DIR/unlock-login-keyring and $UNIT_DIR/$UNIT${RC}"
         return 0
     fi
+    confirmRekey
     mkdir -p "$BIN_DIR" "$UNIT_DIR"
     writeHelper
     writeUnit
