@@ -1,3 +1,4 @@
+use crate::logo_art::ART;
 use crate::theme::Theme;
 use image::{imageops::FilterType, RgbaImage};
 use ratatui::{prelude::*, widgets::Paragraph};
@@ -34,12 +35,20 @@ impl Logo {
         if area.is_empty() {
             return;
         }
-        let (width, height) = self.draw_size(area.width, area.height.saturating_sub(1));
+        let max_height = area.height.saturating_sub(1);
+        let art = art_for(area.width, max_height);
+        let (width, height) = match art {
+            Some((width, rows, _)) => (*width, rows.len() as u16),
+            None => self.draw_size(area.width, max_height),
+        };
         if width > 0 && height > 0 {
             let key = (width, height, theme.bg(), theme.cmd_color());
             if self.cached_key != Some(key) {
-                self.cached_lines = match (theme.bg(), theme.cmd_color()) {
-                    (Color::Rgb(r, g, b), Color::Rgb(tr, tg, tb)) => {
+                self.cached_lines = match (art, theme.bg(), theme.cmd_color()) {
+                    (Some((_, glyphs, classes)), Color::Rgb(..), Color::Rgb(..)) => {
+                        art_lines(glyphs, classes, theme)
+                    }
+                    (None, Color::Rgb(r, g, b), Color::Rgb(tr, tg, tb)) => {
                         self.sextant_lines(width, height, [r, g, b], [tr, tg, tb])
                     }
                     _ => self.ascii_lines(width, height, theme),
@@ -171,6 +180,39 @@ impl Logo {
             })
             .collect()
     }
+}
+
+type Art = (u16, &'static [&'static str], &'static [&'static str]);
+
+/// The largest pre-drawn R (see `assets/generate-r-art.py`) that fits.
+fn art_for(width: u16, max_height: u16) -> Option<&'static Art> {
+    ART.iter()
+        .rev()
+        .find(|(w, rows, _)| *w <= width && rows.len() <= usize::from(max_height))
+}
+
+/// Solid glyphs only: body in the theme text color, leg in terracotta, no blending.
+fn art_lines(glyphs: &[&str], classes: &[&str], theme: &Theme) -> Vec<Line<'static>> {
+    glyphs
+        .iter()
+        .zip(classes)
+        .map(|(glyphs, classes)| {
+            Line::from(
+                glyphs
+                    .chars()
+                    .zip(classes.chars())
+                    .map(|(glyph, class)| {
+                        let fg = if class == 'l' {
+                            Color::Rgb(LEG[0], LEG[1], LEG[2])
+                        } else {
+                            theme.cmd_color()
+                        };
+                        Span::styled(glyph.to_string(), Style::default().fg(fg).bg(theme.bg()))
+                    })
+                    .collect::<Vec<_>>(),
+            )
+        })
+        .collect()
 }
 
 fn mean(points: &[[u8; 3]; 6], mask: u8, selected: bool, bg: [u8; 3]) -> [u8; 3] {
@@ -319,5 +361,31 @@ mod tests {
             .flat_map(|line| &line.spans)
             .filter_map(|span| span.style.fg)
             .any(|c| near(&c, [0x20, 0x20, 0x20])));
+    }
+
+    #[test]
+    fn art_is_solid_two_tone_and_keeps_the_counter() {
+        let theme = Theme::Compatible;
+        for (width, glyphs, classes) in ART {
+            assert!(glyphs
+                .iter()
+                .all(|r| r.chars().count() == usize::from(*width)));
+            assert!(classes
+                .iter()
+                .all(|r| r.chars().count() == usize::from(*width)));
+        }
+        let (width, glyphs, classes) = art_for(28, 16).unwrap();
+        assert_eq!(*width, 28);
+        let lines = art_lines(glyphs, classes, &theme);
+        assert_eq!(lines.len(), glyphs.len());
+        // Leg sits bottom right; the counter is an empty cell inside the bowl.
+        assert!(classes.last().unwrap().ends_with('l'));
+        assert!(classes.last().unwrap().starts_with('b'));
+        assert!(glyphs
+            .iter()
+            .any(|row| row.starts_with('█') && row.contains("   ") && row.ends_with('█')));
+        // Nothing fits in a 5-wide area: the scaled fallback takes over.
+        assert!(art_for(5, 16).is_none());
+        assert!(art_for(28, 2).is_none());
     }
 }

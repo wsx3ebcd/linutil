@@ -7,6 +7,7 @@ mod floating_text;
 mod hint;
 mod intro;
 mod logo;
+mod logo_art;
 mod root;
 mod running_command;
 mod script_preview;
