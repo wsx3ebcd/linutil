@@ -1,0 +1,24 @@
+#!/usr/bin/bash
+# Syslog priority prefixes let systemd record health findings at the right severity.
+if ! readings=$(timeout 10s nvidia-smi --query-gpu=pci.bus_id,temperature.gpu --format=csv,noheader,nounits 2>&1); then
+    printf '<3>NVIDIA GPU telemetry is unavailable: %s\n' "$readings" >&2
+    exit 1
+fi
+
+awk -F ',[[:space:]]*' '
+    NF != 2 || $1 !~ /^[[:xdigit:]]+:[[:xdigit:]]+:[[:xdigit:]]+\.[[:xdigit:]]+$/ || $2 !~ /^[0-9]+$/ {
+        printf "<3>Invalid NVIDIA GPU temperature reading: %s\n", $0
+        failed = 1
+        next
+    }
+    $2 >= 90 {
+        printf "<4>NVIDIA GPU %s reached %s C (warning threshold: 90 C)\n", $1, $2
+    }
+    END {
+        if (NR == 0) {
+            print "<3>No NVIDIA GPU temperature reading was returned"
+            failed = 1
+        }
+        exit failed
+    }
+' <<< "$readings"

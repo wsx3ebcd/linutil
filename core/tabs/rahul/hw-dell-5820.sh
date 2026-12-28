@@ -17,7 +17,8 @@
 # Also installs the nvidia driver as this PC has it: rpmfusion free+nonfree,
 # akmod-nvidia-580xx (last branch with Pascal/GTX 1050 and Ampere/RTX 3060)
 # and its CUDA userspace, an akmods build, a versionlock on nvidia-modprobe and
-# nvidia-persistenced, and the nvidia suspend/resume/hibernate units.
+# nvidia-persistenced, the nvidia suspend/resume/hibernate units and the
+# nvidia-health-check timer (GPU temperature every 5 minutes).
 #
 # Not in this step: RustDesk (remote/rustdesk.sh), the LightDM theme
 # (system-lightdm-theme.sh), selinux/iommu kernel args.
@@ -153,6 +154,9 @@ renderAll() {
     put lightdm-headless-display.sh /etc/lightdm/headless-display.sh 755
     put lightdm-service-wait-gpu.conf.in /etc/systemd/system/lightdm.service.d/50-dell-5820-wait-gpu.conf 644
     put gpu-boot-check.in /usr/local/bin/gpu-boot-check 755
+    put nvidia-health-check /usr/local/libexec/nvidia-health-check 755
+    put nvidia-health-check.service /etc/systemd/system/nvidia-health-check.service 644
+    put nvidia-health-check.timer /etc/systemd/system/nvidia-health-check.timer 644
     renderGrubDefault
     renderKernelCmdline
     renderVconsole
@@ -211,18 +215,34 @@ installDriver() {
     else
         printf "%b\n" "${GREEN}nvidia $NV_BRANCH driver packages are installed${RC}"
     fi
-    # The akmod builds the module for the running kernel (can take a few minutes).
-    if isDryRun; then
-        printf "%b\n" "${YELLOW}[dry-run] akmods --force --kernels $(uname -r) if modinfo nvidia fails${RC}"
-    elif ! modinfo nvidia >/dev/null 2>&1; then
-        printf "%b\n" "${YELLOW}Building the nvidia module for $(uname -r)${RC}"
-        "$ESCALATION_TOOL" akmods --force --kernels "$(uname -r)" || true
-        modinfo nvidia >/dev/null 2>&1 ||
-            printf "%b\n" "${RED}modinfo nvidia still fails. Check /var/cache/akmods and wait for the build before reboot.${RC}"
-    else
-        printf "%b\n" "${GREEN}nvidia module is built for $(uname -r)${RC}"
-    fi
-    # Keep the helper tools at the version installed (dnf5 versionlock plugin).
+    # The akmod builds the module for the running and the newest installed kernel
+    # (they differ after a kernel update and before the reboot). It needs
+    # kernel-devel for each; the build can take a few minutes.
+    newest=$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' 2>/dev/null | sort -V | tail -n 1)
+    kernels=$(uname -r)
+    [ -n "$newest" ] && [ "$newest" != "$(uname -r)" ] && kernels="$kernels $newest"
+    for k in $kernels; do
+        if rpm -q "kernel-devel-$k" >/dev/null 2>&1; then
+            :
+        else
+            printf "%b\n" "${YELLOW}Installing kernel-devel-$k${RC}"
+            rahulRun "$ESCALATION_TOOL" "$PACKAGER" install -y "kernel-devel-$k" ||
+                printf "%b\n" "${YELLOW}kernel-devel-$k is not available; akmods builds it on the next boot${RC}"
+        fi
+        if isDryRun; then
+            printf "%b\n" "${YELLOW}[dry-run] akmods --force --kernels $k if modinfo -k $k nvidia fails${RC}"
+        elif modinfo -k "$k" nvidia >/dev/null 2>&1; then
+            printf "%b\n" "${GREEN}nvidia module is built for $k${RC}"
+        else
+            printf "%b\n" "${YELLOW}Building the nvidia module for $k${RC}"
+            "$ESCALATION_TOOL" akmods --force --kernels "$k" || true
+            modinfo -k "$k" nvidia >/dev/null 2>&1 ||
+                printf "%b\n" "${RED}modinfo -k $k nvidia still fails. Check /var/cache/akmods and wait for the build before reboot.${RC}"
+        fi
+    done
+    # Keep nvidia-modprobe and nvidia-persistenced at the installed version: rpmfusion
+    # ships them from a newer branch (620) than the 580xx driver; the lock stops an
+    # update from changing them alone (dnf5 versionlock plugin).
     if ! "$PACKAGER" versionlock list >/dev/null 2>&1; then
         rahulRun "$ESCALATION_TOOL" "$PACKAGER" install -y dnf5-plugins
     fi
@@ -287,7 +307,12 @@ applyAll() {
     if command_exists rpm && ! rpm -q terminus-fonts-console >/dev/null 2>&1; then
         rahulRun "$ESCALATION_TOOL" "$PACKAGER" install -y terminus-fonts-console
     fi
-    modinfo nvidia >/dev/null 2>&1 ||
+    if ! systemctl is-enabled --quiet nvidia-health-check.timer 2>/dev/null; then
+        rahulRun "$ESCALATION_TOOL" systemctl enable nvidia-health-check.timer
+        echo "$ESCALATION_TOOL systemctl disable nvidia-health-check.timer" >>"$UNDO"
+        CHANGED_ANY=1
+    fi
+    modinfo nvidia >/dev/null 2>&1 || modinfo -k "$newest" nvidia >/dev/null 2>&1 ||
         printf "%b\n" "${YELLOW}The nvidia driver is not installed. Install it, then reboot.${RC}"
     [ "$CHANGED_ANY" = 1 ] || return 0
     rahulRun "$ESCALATION_TOOL" systemctl daemon-reload

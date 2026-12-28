@@ -44,6 +44,11 @@ isDell5820() { grep -qi "Precision 5820" /sys/class/dmi/id/product_name; }
 has5820Layout() { grep -q 'layout-1050' /etc/X11/xorg.conf.d/10-nvidia-display.conf && grep -q 'layout-1050' /etc/lightdm/lightdm.conf.d/50-dell-5820-xserver.conf; }
 hasRpm() { rpm -q "$@"; }
 isVersionLocked() { dnf versionlock list | grep -qx "Package name: $1"; }
+# Built for the running kernel, or for the newest installed one (reboot pending).
+hasNvidiaModule() {
+    newest=$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}.%{ARCH}\n' | sort -V | tail -n 1)
+    modinfo nvidia || modinfo -k "$newest" nvidia
+}
 hasKernelArg() { grep -qF -- "$1" /proc/cmdline; }
 starshipHasTheme() { head -2 "$HOME/.config/starship.toml" | grep -qi "$1"; }
 
@@ -81,9 +86,11 @@ runChecks() {
     if isDell5820 2>/dev/null; then
         check "5820: rpmfusion free and nonfree enabled" hasRpm rpmfusion-free-release rpmfusion-nonfree-release
         check "5820: nvidia 580xx akmod and CUDA userspace installed" hasRpm akmod-nvidia-580xx xorg-x11-drv-nvidia-580xx-cuda
-        check "5820: nvidia module built" modinfo nvidia
+        check "5820: nvidia module built (running or newest kernel)" hasNvidiaModule
         check "5820: nvidia-modprobe version-locked" isVersionLocked nvidia-modprobe
         check "5820: nvidia-persistenced version-locked" isVersionLocked nvidia-persistenced
+        check "5820: nvidia-health-check timer enabled" systemctl is-enabled nvidia-health-check.timer
+        check "5820: nvidia-health-check script installed" fileExists /usr/local/libexec/nvidia-health-check
         check "5820: GSP off" grep -qx 'options nvidia NVreg_EnableGpuFirmware=0' /etc/modprobe.d/nvidia-gsp.conf
         check "5820: nvidia-drm loaded early" grep -qx nvidia-drm /etc/modules-load.d/50-dell-5820-nvidia.conf
         check "5820: Xorg and LightDM layout-1050" has5820Layout

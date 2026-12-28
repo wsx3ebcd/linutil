@@ -1,0 +1,12 @@
+[Unit]
+Description=Check NVIDIA GPU temperature and driver response
+After=systemd-modules-load.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/libexec/nvidia-health-check
+TimeoutStartSec=15s
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
