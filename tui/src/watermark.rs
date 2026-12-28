@@ -1,51 +1,16 @@
-//! A dim, fixed CTT logo in the blank space of the command list.
+//! A dim, fixed R logo in the blank space of the command list.
 //!
 //! The outline uses faint Braille dots, with partial edge coverage faded out. Only blank background
 //! cells are used, so it can never hide or break up the text in front of it.
 
 use crate::theme::Theme;
+use image::{imageops::FilterType, GrayImage};
 use ratatui::{buffer::Buffer, layout::Rect, style::Color};
 use unicode_width::UnicodeWidthStr;
 
-const OUTLINE_WIDTH: f64 = 1188.0;
-const OUTLINE_HEIGHT: f64 = 1145.0;
-/// The two wings and the U, as x, y pairs.
-const OUTLINE: [&[u16]; 3] = [
-    &[
-        2, 0, 9, 0, 16, 3, 17, 5, 48, 20, 60, 28, 110, 53, 111, 55, 189, 95, 205, 105, 223, 113,
-        239, 123, 257, 131, 258, 133, 315, 162, 316, 164, 340, 175, 354, 184, 449, 233, 450, 235,
-        503, 262, 504, 264, 525, 274, 535, 281, 549, 287, 565, 301, 568, 309, 568, 808, 566, 811,
-        561, 812, 554, 809, 531, 793, 518, 787, 493, 770, 489, 769, 482, 763, 467, 756, 436, 735,
-        413, 723, 392, 708, 372, 698, 351, 683, 333, 665, 323, 647, 318, 629, 317, 383, 314, 377,
-        307, 370, 296, 365, 295, 363, 64, 244, 40, 227, 26, 212, 10, 185, 4, 168, 0, 147, 0, 2,
-    ],
-    &[
-        1179, 0, 1186, 0, 1188, 2, 1188, 147, 1180, 180, 1172, 197, 1162, 212, 1148, 227, 1124,
-        244, 893, 363, 892, 365, 881, 370, 874, 377, 871, 383, 870, 629, 865, 647, 855, 665, 837,
-        683, 816, 698, 796, 708, 775, 723, 752, 735, 721, 756, 706, 763, 699, 769, 695, 770, 670,
-        787, 657, 793, 634, 809, 627, 812, 622, 811, 620, 808, 620, 309, 623, 301, 639, 287, 653,
-        281, 654, 279, 684, 264, 685, 262, 699, 256, 700, 254, 770, 218, 771, 216, 783, 211, 797,
-        202, 872, 164, 873, 162, 919, 139, 931, 131, 949, 123, 950, 121, 983, 105, 984, 103, 998,
-        97, 999, 95, 1015, 88, 1016, 86, 1030, 80, 1031, 78, 1047, 71, 1048, 69, 1064, 62, 1065,
-        60,
-    ],
-    &[
-        25, 379, 23, 381, 23, 650, 25, 672, 35, 720, 44, 746, 60, 780, 67, 789, 78, 809, 102, 837,
-        102, 839, 136, 873, 176, 903, 192, 911, 224, 932, 238, 938, 279, 964, 293, 970, 327, 992,
-        339, 997, 363, 1013, 374, 1018, 378, 1022, 392, 1028, 426, 1050, 450, 1062, 477, 1080, 491,
-        1086, 525, 1108, 537, 1113, 574, 1137, 591, 1145, 600, 1144, 614, 1137, 651, 1113, 663,
-        1108, 697, 1086, 711, 1080, 738, 1062, 792, 1032, 796, 1028, 810, 1022, 814, 1018, 830,
-        1010, 849, 997, 861, 992, 887, 975, 891, 974, 895, 970, 909, 964, 950, 938, 964, 932, 996,
-        911, 1012, 903, 1034, 887, 1038, 882, 1052, 873, 1086, 839, 1086, 837, 1110, 809, 1134,
-        768, 1134, 765, 1144, 746, 1153, 720, 1161, 685, 1165, 650, 1165, 381, 1163, 379, 1153,
-        380, 1152, 382, 1054, 435, 1053, 437, 1031, 448, 976, 481, 977, 645, 973, 674, 970, 684,
-        972, 683, 964, 697, 966, 698, 961, 707, 937, 739, 920, 754, 876, 781, 861, 788, 825, 810,
-        809, 818, 772, 841, 760, 846, 723, 870, 709, 876, 675, 898, 654, 909, 622, 929, 594, 944,
-        566, 929, 534, 909, 513, 898, 479, 876, 465, 870, 428, 846, 416, 841, 379, 818, 363, 810,
-        327, 788, 312, 781, 268, 754, 251, 739, 227, 707, 222, 698, 224, 697, 216, 683, 218, 684,
-        215, 674, 211, 645, 212, 481, 157, 448, 135, 437, 134, 435, 36, 382, 35, 380,
-    ],
-];
+/// Size of `assets/r_logo.png`, the same art as the dashboard logo.
+const OUTLINE_WIDTH: f64 = 415.0;
+const OUTLINE_HEIGHT: f64 = 480.0;
 const TINT: [u8; 3] = [161, 167, 178];
 const OPACITY: f64 = 0.05;
 // Alacritty takes Braille from a font instead of drawing it itself. Its dots are larger and
@@ -66,6 +31,7 @@ pub struct Watermark {
     opacity: f64,
     size: Option<(u16, u16)>,
     glyphs: Vec<Glyph>,
+    shape: GrayImage,
 }
 
 impl Watermark {
@@ -75,6 +41,7 @@ impl Watermark {
             opacity: opacity_for(&term, std::env::var_os("ALACRITTY_WINDOW_ID").is_some()),
             size: None,
             glyphs: Vec::new(),
+            shape: shape(),
         }
     }
 
@@ -97,7 +64,7 @@ impl Watermark {
             return;
         };
         if self.size != Some((stage.width, stage.height)) {
-            self.glyphs = braille(stage.width, stage.height);
+            self.glyphs = braille(&self.shape, stage.width, stage.height);
             self.size = Some((stage.width, stage.height));
         }
         let clip = clip.intersection(buffer.area);
@@ -177,37 +144,24 @@ fn stage(panel: Rect, list: Rect) -> Option<Rect> {
 /// survives the very low opacity and terminal color rounding.
 /// Braille has one foreground per cell, so average only the dots that are actually drawn.
 /// This is deterministic and cached on resize: no random sparkle or animation.
-fn braille(width: u16, height: u16) -> Vec<Glyph> {
-    const SAMPLES: usize = 4;
+fn braille(shape: &GrayImage, width: u16, height: u16) -> Vec<Glyph> {
     let (columns, rows) = (usize::from(width) * 2, usize::from(height) * 4);
     let scale = columns as f64 / OUTLINE_WIDTH;
-    let top = (rows as f64 - OUTLINE_HEIGHT * scale) / 2.0;
+    let image_rows = ((OUTLINE_HEIGHT * scale).round() as usize).clamp(1, rows);
+    let top = (rows - image_rows) / 2;
     let cells = usize::from(width) * usize::from(height);
     let mut dots = vec![0u8; cells];
     let mut strengths = vec![0.0; cells];
     let mut coverage = vec![0.0_f64; columns * rows];
-    for row in 0..rows {
-        let coverage = &mut coverage[row * columns..(row + 1) * columns];
-        for sample in 0..SAMPLES {
-            let y = (row as f64 + (sample as f64 + 0.5) / SAMPLES as f64 - top) / scale;
-            for part in OUTLINE {
-                let mut crossings = crossings(part, y);
-                crossings.sort_by(f64::total_cmp);
-                let mut edges = crossings.into_iter();
-                while let (Some(start), Some(stop)) = (edges.next(), edges.next()) {
-                    let start = (start * scale).clamp(0.0, columns as f64);
-                    let stop = (stop * scale).clamp(0.0, columns as f64);
-                    for (column, covered) in coverage
-                        .iter_mut()
-                        .enumerate()
-                        .take(stop.ceil() as usize)
-                        .skip(start.floor() as usize)
-                    {
-                        let overlap = stop.min(column as f64 + 1.0) - start.max(column as f64);
-                        *covered += overlap / SAMPLES as f64;
-                    }
-                }
-            }
+    let resized = image::imageops::resize(
+        shape,
+        columns as u32,
+        image_rows as u32,
+        FilterType::Triangle,
+    );
+    for (y, row) in resized.rows().enumerate() {
+        for (x, pixel) in row.enumerate() {
+            coverage[(y + top) * columns + x] = f64::from(pixel.0[0]) / 255.0;
         }
     }
     for row in 0..rows {
@@ -256,20 +210,15 @@ fn braille(width: u16, height: u16) -> Vec<Glyph> {
         .collect()
 }
 
-/// Where a loop of x, y pairs crosses the row at `y`.
-fn crossings(part: &[u16], y: f64) -> Vec<f64> {
-    let points: Vec<(f64, f64)> = part
-        .iter()
-        .step_by(2)
-        .zip(part[1..].iter().step_by(2))
-        .map(|(x, y)| (f64::from(*x), f64::from(*y)))
-        .collect();
-    (0..points.len())
-        .filter_map(|index| {
-            let (a, b) = (points[index], points[(index + 1) % points.len()]);
-            ((a.1 <= y) != (b.1 <= y)).then(|| a.0 + (y - a.1) / (b.1 - a.1) * (b.0 - a.0))
-        })
-        .collect()
+/// The R's silhouette: body and leg together.
+fn shape() -> GrayImage {
+    let mask = image::load_from_memory(include_bytes!("../assets/r_logo.png"))
+        .map(|image| image.to_rgba8())
+        .unwrap_or_default();
+    GrayImage::from_fn(mask.width(), mask.height(), |x, y| {
+        let [body, leg, ..] = mask.get_pixel(x, y).0;
+        image::Luma([body.max(leg)])
+    })
 }
 
 #[cfg(test)]
@@ -280,8 +229,13 @@ mod tests {
     fn smoothing_keeps_full_interior_and_fades_edges_without_flicker() {
         for width in [14, 33, 44] {
             let height = (f64::from(width) * OUTLINE_HEIGHT / OUTLINE_WIDTH / 2.0).ceil() as u16;
-            let glyphs = braille(width, height);
-            assert_eq!(glyphs, braille(width, height));
+            let shape = shape();
+            assert_eq!(
+                (f64::from(shape.width()), f64::from(shape.height())),
+                (OUTLINE_WIDTH, OUTLINE_HEIGHT)
+            );
+            let glyphs = braille(&shape, width, height);
+            assert_eq!(glyphs, braille(&shape, width, height));
             if width == 44 {
                 assert!(glyphs.iter().any(|g| g.strength == 1.0));
             }
@@ -368,35 +322,16 @@ mod tests {
         }
     }
 
-    fn dot_mirror(dots: u32) -> u32 {
-        (dots & 0b0000_0111) << 3
-            | (dots & 0b0011_1000) >> 3
-            | (dots & 0b0100_0000) << 1
-            | (dots & 0b1000_0000) >> 1
-    }
-
     #[test]
-    fn logo_is_mirrored_and_keeps_its_gaps() {
-        let (width, height) = (33, 16);
-        let glyphs = braille(width, height);
-        let dots = |glyph: char| glyph as u32 - if glyph == ' ' { 32 } else { 0x2800 };
-        let (mut different, mut total) = (0, 0);
-        for row in glyphs.chunks(usize::from(width)) {
-            for (left, right) in row.iter().zip(row.iter().rev()) {
-                different += (dots(left.symbol) ^ dot_mirror(dots(right.symbol))).count_ones();
-                total += dots(left.symbol).count_ones();
-            }
-        }
-        // Tracing rounds each side a little differently.
-        assert!(
-            different * 100 < total * 2,
-            "{different} of {total} dots differ"
-        );
-        // The gap between the wings runs down the middle of the upper half.
-        let middle = usize::from(width) / 2;
-        for row in glyphs.chunks(usize::from(width)).skip(6).take(4) {
-            assert_eq!(row[middle].symbol, ' ');
-        }
+    fn logo_is_the_r_and_keeps_its_counter() {
+        let (width, height) = (33, 20);
+        let glyphs = braille(&shape(), width, height);
+        let width = usize::from(width);
+        let painted = |row: usize, column: usize| glyphs[row * width + column].symbol != ' ';
+        // The stem of the R is on the left and the counter inside its bowl is open.
+        assert!((0..20).all(|row| (0..width / 4).any(|column| painted(row, column))));
+        assert!(glyphs.iter().any(|g| g.symbol != ' '));
+        assert!((0..20).any(|row| (width / 2..width).any(|column| !painted(row, column))));
     }
 
     #[test]
