@@ -6,6 +6,11 @@
 # make build-greeter (unprivileged) rebuilds lightdm-gtk with the avatar on
 # top. The package is then installed and version-locked so updates keep it.
 installGreeter() {
+    # Fedora only: builds from the source RPM (rpm-build, builddep, versionlock).
+    if [ "$PACKAGER" != "dnf" ] || ! command_exists rpm; then
+        printf "%b\n" "${RED}The patched LightDM greeter needs Fedora (dnf and rpm); $PACKAGER is not supported${RC}"
+        exit 1
+    fi
     rahulSync dwm-titus
     isDryRun && [ ! -d "$RAHUL_REPO_DIR/.git" ] && return 0
     cd "$RAHUL_REPO_DIR/lightdm"
