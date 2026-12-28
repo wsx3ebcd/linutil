@@ -34,6 +34,13 @@ script = "part-lightdm.sh"
 task_list = "I MP FM"
 multi_select = false
 
+[[data.entries]]
+name = "Keyring unlock"
+description = "Opens the passwordless login keyring at every login so apps never show an unlock prompt. Waits for the real gnome-keyring daemon, replaces a stuck one, and retries on failure (user service unlock-login-keyring)."
+script = "system-keyring-unlock.sh"
+task_list = "SS"
+multi_select = false
+
 [[data]]
 name = "Checks"
 
