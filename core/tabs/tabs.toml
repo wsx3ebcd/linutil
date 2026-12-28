@@ -1,7 +1,7 @@
 directories = [
+    "rahul",
     "applications-setup",
     "gaming",
-    "rahul",
     "security",
     "system-setup",
     "utils"

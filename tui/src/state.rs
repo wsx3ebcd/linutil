@@ -1238,6 +1238,13 @@ mod tests {
         })
     }
 
+    /// `app()` opens on the Rahul tab (first in tabs.toml); these tests need Applications.
+    fn app_on_applications() -> AppState {
+        let mut app = app();
+        app.scroll_tab_down();
+        app
+    }
+
     fn key(app: &mut AppState, code: KeyCode) {
         assert!(app.handle_key(&KeyEvent::new(code, KeyModifiers::NONE)));
     }
@@ -1332,7 +1339,7 @@ mod tests {
 
     #[test]
     fn cancelling_implicit_batch_selection_preserves_only_explicit_choices() {
-        let mut app = app();
+        let mut app = app_on_applications();
         draw(&mut app, 200, 50);
         key(&mut app, KeyCode::Enter);
         key(&mut app, KeyCode::Down);
@@ -1384,7 +1391,7 @@ mod tests {
 
     #[test]
     fn catalog_navigation_preview_and_confirmation_use_real_scripts_without_execution() {
-        let mut app = app();
+        let mut app = app_on_applications();
         draw(&mut app, 200, 50);
         assert!(app.selected_entry().unwrap().has_children);
         assert!(draw(&mut app, 200, 50).contains("Communication Apps"));
@@ -1416,7 +1423,7 @@ mod tests {
 
     #[test]
     fn global_search_and_batch_confirmation_preserve_selected_commands() {
-        let mut app = app();
+        let mut app = app_on_applications();
         draw(&mut app, 200, 50);
         key(&mut app, KeyCode::Char('/'));
         for c in "lynis".chars() {
@@ -1427,7 +1434,7 @@ mod tests {
             app.get_selected_node().unwrap().name,
             "Lynis Security Audit"
         );
-        assert_eq!(app.current_tab.selected(), Some(0));
+        assert_eq!(app.current_tab.selected(), Some(1));
         key(&mut app, KeyCode::Char('p'));
         assert!(draw(&mut app, 200, 50).contains("lynis"));
         key(&mut app, KeyCode::Char('p'));
