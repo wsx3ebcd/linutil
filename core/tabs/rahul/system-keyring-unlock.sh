@@ -385,6 +385,7 @@ setup() {
     # Packaged socket unit: the daemon starts on the systemd user bus on first use.
     systemctl --user enable --now gnome-keyring-daemon.socket || true
     systemctl --user enable "$UNIT"
+    systemctl --user reset-failed "$UNIT" 2>/dev/null || true
     systemctl --user restart "$UNIT" || printf "%b\n" "${YELLOW}Unit failed now; it retries at login. Check: journalctl --user -u unlock-login-keyring${RC}"
     printf "%b\n" "${GREEN}$UNIT enabled${RC}"
 }
