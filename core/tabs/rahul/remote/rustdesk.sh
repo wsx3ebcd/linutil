@@ -138,26 +138,23 @@ enableService() {
     rahulRun "$ESCALATION_TOOL" systemctl enable --now rustdesk.service
 }
 
-# Tray icon after login for this user (XDG autostart).
-setupAutostart() {
-    askYesNo "Start the RustDesk tray icon at login?" || return 0
-    dir="$HOME/.config/autostart"
-    file="$dir/rustdesk-tray.desktop"
-    if isDryRun; then
-        printf "%b\n" "${YELLOW}[dry-run] write $file${RC}"
-        return 0
-    fi
-    mkdir -p "$dir"
-    cat >"$file" <<DESKTOP
-[Desktop Entry]
-Type=Application
-Name=RustDesk
-Comment=RustDesk remote desktop (tray)
-Exec=$(rustdeskCmd) --tray
-Icon=rustdesk
-Terminal=false
-DESKTOP
-    printf "%b\n" "${GREEN}Wrote $file${RC}"
+# The server starts its own tray icon; a second autostart entry only adds a
+# duplicate. Park an old one from earlier versions of this script.
+removeTrayAutostart() {
+    file="$HOME/.config/autostart/rustdesk-tray.desktop"
+    [ -f "$file" ] || return 0
+    isDryRun && { printf "%b\n" "${YELLOW}[dry-run] mv $file $file.disabled${RC}"; return 0; }
+    mv -f "$file" "$file.disabled"
+    printf "%b\n" "${GREEN}Disabled the old tray autostart ($file.disabled)${RC}"
+}
+
+# rustdesk.service runs as root and serves the login screen (LightDM greeter,
+# it reads the greeter X auth itself) and starts the user server after login.
+# A separate user unit that also runs "rustdesk --server" would compete with it.
+warnUserUnit() {
+    command_exists systemctl || return 0
+    systemctl --user is-enabled rustdesk-x11.service >/dev/null 2>&1 || return 0
+    printf "%b\n" "${YELLOW}User unit rustdesk-x11.service is enabled; with rustdesk.service use one of them: systemctl --user disable --now rustdesk-x11${RC}"
 }
 
 checkEnv
@@ -165,5 +162,6 @@ installRustDesk
 configureServer
 setPassword
 enableService
-setupAutostart
+removeTrayAutostart
+warnUserUnit
 printf "%b\n" "${GREEN}RustDesk setup done. Open it with: $(rustdeskCmd)${RC}"
