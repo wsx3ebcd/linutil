@@ -13,10 +13,12 @@ installGreeter() {
         printf "%b\n" "${YELLOW}[dry-run] make build-greeter, install the RPM, dnf versionlock add lightdm-gtk${RC}"
         return 0
     fi
-    if ! command_exists rpmbuild; then
-        printf "%b\n" "${RED}rpmbuild is missing: sudo dnf install rpm-build, then sudo dnf builddep lightdm-gtk${RC}"
-        exit 1
-    fi
+    # The greeter is built from the source RPM, so the build tools and the
+    # build dependencies of lightdm-gtk must be present first.
+    "$ESCALATION_TOOL" "$PACKAGER" install -y rpm-build dnf-plugins-core
+    # build-greeter reads the stock lightdm-gtk version, so it must be installed.
+    rpm -q lightdm-gtk >/dev/null 2>&1 || "$ESCALATION_TOOL" "$PACKAGER" install -y lightdm-gtk
+    "$ESCALATION_TOOL" "$PACKAGER" builddep -y lightdm-gtk
     make build-greeter
 
     topdir="${TOPDIR:-$HOME/rpmbuild-dwm-greeter}"

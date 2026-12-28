@@ -23,6 +23,17 @@ check() {
 fileExists() { [ -f "$1" ]; }
 isSymlink() { [ -L "$1" ]; }
 wallpaperCount() { [ "$(find "$HOME/Pictures/backgrounds" -maxdepth 1 -type f | wc -l)" -ge 80 ]; }
+hasDisplay() { [ -n "${DISPLAY:-}${WAYLAND_DISPLAY:-}" ]; }
+# Starship installs to ~/.local/bin, which a fresh login may not have on PATH yet.
+hasStarship() { PATH="$HOME/.local/bin:$PATH" command -v starship; }
+# Checks that need a running desktop are skipped in a headless run.
+checkGui() {
+    if hasDisplay; then
+        check "$@"
+    else
+        printf "%b\n" "${YELLOW}[skip]${RC} $1 (no display)"
+    fi
+}
 isThinkPad() { grep -qi thinkpad /sys/devices/virtual/dmi/id/product_family; }
 starshipHasTheme() { head -2 "$HOME/.config/starship.toml" | grep -qi "$1"; }
 
@@ -37,7 +48,7 @@ runChecks() {
     check "Panel logo installed" fileExists "$HOME/.config/quickshell/assets/rahul_logo.png"
     check "Two-tone R logo SVGs installed" fileExists "$HOME/.config/quickshell/assets/branding/rahuljangir-soft-notch-r-body.svg"
     check "LogoButton uses the R logo" grep -q rahuljangir-soft-notch-r "$HOME/.config/quickshell/panel/LogoButton.qml"
-    check "Quickshell running" pgrep -x quickshell
+    checkGui "Quickshell running" pgrep -x quickshell
     check "LightDM wallpaper installed" fileExists /usr/share/pixmaps/dwm-titus-bare.jpg
     check "LightDM wallpaper matches repo" cmp -s /usr/share/pixmaps/dwm-titus-bare.jpg "$repo/lightdm/dwm-titus-bare.jpg"
     check "LightDM GTK css matches repo" cmp -s /usr/share/themes/Dwm-login/gtk-3.0/gtk.css "$repo/lightdm/themes/Dwm-login/gtk-3.0/gtk.css"
@@ -46,9 +57,9 @@ runChecks() {
     check "Screen locker light-locker installed" command_exists light-locker
     check "light-locker-command installed" command_exists light-locker-command
     check "Wallpapers (80 or more)" wallpaperCount
-    check "feh wallpaper set" fileExists "$HOME/.fehbg"
+    checkGui "feh wallpaper set" fileExists "$HOME/.fehbg"
     check ".bashrc is a symlink" isSymlink "$HOME/.bashrc"
-    check "Starship installed" command_exists starship
+    check "Starship installed" hasStarship
     check "Starship config exists" fileExists "$HOME/.config/starship.toml"
     if isThinkPad 2>/dev/null; then
         check "BAT0 present" fileExists /sys/class/power_supply/BAT0/capacity
