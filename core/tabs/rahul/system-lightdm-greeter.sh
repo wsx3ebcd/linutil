@@ -20,7 +20,7 @@ installGreeter() {
     make build-greeter
 
     topdir="${TOPDIR:-$HOME/rpmbuild-dwm-greeter}"
-    rpm_file=$(find "$topdir/RPMS" -name 'lightdm-gtk-greeter-*dwm1*.rpm' ! -name '*debug*' 2>/dev/null | sort | tail -n 1)
+    rpm_file=$(find "$topdir/RPMS" -name 'lightdm-gtk-[0-9]*dwm1*.rpm' ! -name '*debug*' 2>/dev/null | sort | tail -n 1)
     if [ -z "$rpm_file" ]; then
         printf "%b\n" "${RED}No dwm1 greeter RPM found under $topdir/RPMS${RC}"
         exit 1
