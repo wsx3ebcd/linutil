@@ -28,6 +28,13 @@ task_list = "I MP FM"
 multi_select = false
 
 [[data.entries]]
+name = "Static hostname"
+description = "Sets a static hostname when it is empty or fedora/localhost, so DHCP cannot rename the machine after LightDM starts (that made the first login fail). Asks for a name; Enter takes the current name or laptop/desktop."
+script = "system-hostname.sh"
+task_list = "SS"
+multi_select = false
+
+[[data.entries]]
 name = "LightDM"
 description = "LightDM config, greeter theme, wallpaper and avatar, plus the patched greeter when it is not installed yet."
 script = "part-lightdm.sh"

@@ -15,7 +15,9 @@ description: Every script in Linutil, grouped by tab and category, with a short 
 
 - **dwm-titus**: dwm-titus dev with the R logo, quickshell assets and wallpapers, then the machine rules and dwm profile for a Laptop or Desktop (auto-detected choice preselected).
 - **mybash**: Install mybash dev and pick a starship profile: Laptop (Jharokha), Desktop (Rangrez), Office (Kagaz), Server local (Peacock) or Server cloud (Haveli).
+- **Static hostname**: Sets a static hostname when it is empty or fedora/localhost, so DHCP cannot rename the machine after LightDM starts (that made the first login fail). Asks for a name; Enter takes the current name or laptop/desktop.
 - **LightDM**: LightDM config, greeter theme, wallpaper and avatar, plus the patched greeter when it is not installed yet.
+- **Keyring unlock**: Opens the passwordless login keyring at every login so apps never show an unlock prompt. Waits for the real gnome-keyring daemon, replaces a stuck one, and retries on failure (user service unlock-login-keyring). Also points a startx ~/.xinitrc at the systemd user bus instead of a private dbus-run-session bus (backup kept).
 
 ### Checks
 
@@ -48,6 +50,7 @@ description: Every script in Linutil, grouped by tab and category, with a short 
 - **Home Lab SSH Setup**: Audit this machine's OpenSSH client and server first, then optionally run the client alias and server hardening steps. Each step asks before changing anything
 - **RustDesk Remote Desktop**: Installs RustDesk (official RPM on Fedora, .deb on Debian, AUR or Flatpak elsewhere). Asks whether to set an unattended-access password, start it at boot and show the tray icon at login. Reads an optional private relay server from ~/.config/rahul/remote.env
 - **Server SSH**: Audit OpenSSH, then install a key-only authentication drop-in after you confirm the admin account, the verified SSH port and a typed APPLY. Rolls back on a failed check
+- **Input Leap Client**: Runs the Input Leap client as a systemd user service that restarts itself when it hangs (socket stuck in CLOSE-WAIT after a clipboard error). Server address and screen name come from ~/.config/rahul/remote.env or are asked. Replaces the old autostart entry
 - **Tailscale VPN**: Installs Tailscale with the official installer and enables tailscaled. Asks for a device name and an optional auth key (or uses ~/.config/rahul/remote.env), whether to turn Tailscale SSH off, allow your user to manage it without sudo, and start the tray at login
 
 ### Git

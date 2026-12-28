@@ -8,6 +8,7 @@ checkEnv --no-aur
 chooseMachine
 sudoOnce
 stepDwmTitus
+stepHostname
 stepLightdm
 stepMachine "$RAHUL_KIND"
 stepProfile "$RAHUL_KIND"

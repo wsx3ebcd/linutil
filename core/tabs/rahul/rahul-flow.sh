@@ -132,6 +132,10 @@ stepDwmTitus() {
     runStep "Wallpapers" look-wallpapers.sh
 }
 
+stepHostname() {
+    runStep "Static hostname" system-hostname.sh
+}
+
 stepLightdm() {
     runStep "LightDM theme, wallpaper, avatar" system-lightdm-theme.sh
     if ! command_exists rpm; then

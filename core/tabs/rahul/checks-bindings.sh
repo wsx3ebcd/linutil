@@ -34,6 +34,10 @@ checkGui() {
         printf "%b\n" "${YELLOW}[skip]${RC} $1 (no display)"
     fi
 }
+hasStaticHostname() {
+    name=$(hostnamectl --static 2>/dev/null || head -n 1 /etc/hostname 2>/dev/null || true)
+    case "$name" in "" | fedora | localhost | localhost.localdomain) return 1 ;; esac
+}
 isThinkPad() { grep -qi thinkpad /sys/devices/virtual/dmi/id/product_family; }
 starshipHasTheme() { head -2 "$HOME/.config/starship.toml" | grep -qi "$1"; }
 
@@ -53,6 +57,7 @@ runChecks() {
     check "LightDM wallpaper matches repo" cmp -s /usr/share/pixmaps/dwm-titus-bare.jpg "$repo/lightdm/dwm-titus-bare.jpg"
     check "LightDM GTK css matches repo" cmp -s /usr/share/themes/Dwm-login/gtk-3.0/gtk.css "$repo/lightdm/themes/Dwm-login/gtk-3.0/gtk.css"
     check "Greeter conf matches repo" cmp -s /etc/lightdm/lightdm-gtk-greeter.conf "$repo/lightdm/gtk-greeter.conf"
+    check "Static hostname set" hasStaticHostname
     check "LightDM default avatar" fileExists /usr/share/pixmaps/dwm-default-user.png
     check "Screen locker light-locker installed" command_exists light-locker
     check "light-locker-command installed" command_exists light-locker-command
