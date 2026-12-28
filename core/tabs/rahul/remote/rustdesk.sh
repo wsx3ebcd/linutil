@@ -7,6 +7,8 @@
 RAHUL_REMOTE_ENV="${RAHUL_REMOTE_ENV:-$HOME/.config/rahul/remote.env}"
 RUSTDESK_SERVER=""
 RUSTDESK_KEY=""
+RUSTDESK_VERSION=""
+RUSTDESK_SHA256=""
 # shellcheck disable=SC1090
 [ -r "$RAHUL_REMOTE_ENV" ] && . "$RAHUL_REMOTE_ENV"
 
@@ -22,10 +24,61 @@ askYesNo() {
     esac
 }
 
-# Latest release tag, taken from the redirect (no API rate limit).
+# Release tag: RUSTDESK_VERSION from remote.env, else the latest one (taken from
+# the redirect, no API rate limit).
 latestTag() {
+    if [ -n "$RUSTDESK_VERSION" ]; then
+        printf "%s" "$RUSTDESK_VERSION"
+        return 0
+    fi
     curl -sIL --connect-timeout 10 --max-time 20 -o /dev/null -w '%{url_effective}' \
         "$RUSTDESK_RELEASES/latest" | sed 's#.*/##'
+}
+
+# Expected sha256 of one release asset. RUSTDESK_SHA256 wins (only with a pinned
+# RUSTDESK_VERSION); else the digest GitHub publishes for the asset in the
+# release API (one "name" line, then its "digest" line).
+expectedSha256() {
+    if [ -n "$RUSTDESK_VERSION" ] && [ -n "$RUSTDESK_SHA256" ]; then
+        printf "%s" "$RUSTDESK_SHA256"
+        return 0
+    fi
+    curl -fsL --connect-timeout 10 --max-time 30 \
+        "https://api.github.com/repos/rustdesk/rustdesk/releases/tags/$1" 2>/dev/null |
+        awk -v want="$2" '
+            index($0, "\"name\": \"" want "\"") { hit = 1; next }
+            hit && /"digest": "sha256:/ {
+                sub(/.*sha256:/, ""); sub(/".*/, ""); print; exit
+            }'
+}
+
+# Download one asset to a temp file and check it before anything installs it.
+# Sets pkg_file. Without a published hash, show the URL and ask y/N.
+fetchPackage() {
+    tag=$1
+    asset=$2
+    url="$RUSTDESK_RELEASES/download/$tag/$asset"
+    ext=${asset##*.}
+    printf "%b\n" "${YELLOW}Downloading $url${RC}"
+    if isDryRun; then
+        printf "%b\n" "${YELLOW}[dry-run] download, verify sha256, install $asset${RC}"
+        return 2
+    fi
+    pkg_file=$(mktemp "${TMPDIR:-/tmp}/rustdesk.XXXXXX.$ext")
+    trap 'rm -f "$pkg_file"' EXIT
+    curl -fL --progress-bar "$url" -o "$pkg_file"
+    want=$(expectedSha256 "$tag" "$asset")
+    if [ -n "$want" ]; then
+        got=$(sha256sum "$pkg_file" | awk '{print $1}')
+        if [ "$got" != "$want" ]; then
+            printf "%b\n" "${RED}sha256 mismatch for $asset (expected $want, got $got); not installing${RC}"
+            return 1
+        fi
+        printf "%b\n" "${GREEN}sha256 verified: $got${RC}"
+    else
+        printf "%b\n" "${YELLOW}No published sha256 for $asset (sha256 $(sha256sum "$pkg_file" | awk '{print $1}')); source $url${RC}"
+        askYesNo "Install it without a checksum?" || return 1
+    fi
 }
 
 installRpm() {
@@ -36,9 +89,11 @@ installRpm() {
             return 1
             ;;
     esac
-    url="$RUSTDESK_RELEASES/download/$tag/rustdesk-$tag-0.$ARCH.rpm"
-    printf "%b\n" "${YELLOW}Installing RustDesk $tag from $url${RC}"
-    rahulRun "$ESCALATION_TOOL" "$PACKAGER" install -y "$url"
+    rc=0
+    fetchPackage "$tag" "rustdesk-$tag-0.$ARCH.rpm" || rc=$?
+    [ "$rc" -eq 2 ] && return 0
+    [ "$rc" -eq 0 ] || return 1
+    "$ESCALATION_TOOL" "$PACKAGER" install -y "$pkg_file"
 }
 
 installDeb() {
@@ -49,16 +104,11 @@ installDeb() {
             return 1
             ;;
     esac
-    deb=$(mktemp "${TMPDIR:-/tmp}/rustdesk.XXXXXX.deb")
-    trap 'rm -f "$deb"' EXIT
-    url="$RUSTDESK_RELEASES/download/$tag/rustdesk-$tag-$ARCH.deb"
-    printf "%b\n" "${YELLOW}Downloading $url${RC}"
-    if isDryRun; then
-        printf "%b\n" "${YELLOW}[dry-run] apt-get install $deb${RC}"
-        return 0
-    fi
-    curl -fL --progress-bar "$url" -o "$deb"
-    "$ESCALATION_TOOL" "$PACKAGER" install -y "$deb"
+    rc=0
+    fetchPackage "$tag" "rustdesk-$tag-$ARCH.deb" || rc=$?
+    [ "$rc" -eq 2 ] && return 0
+    [ "$rc" -eq 0 ] || return 1
+    "$ESCALATION_TOOL" "$PACKAGER" install -y "$pkg_file"
 }
 
 installFlatpak() {
@@ -127,7 +177,10 @@ setPassword() {
         printf "%b\n" "${YELLOW}[dry-run] rustdesk --password ***${RC}"
         return 0
     fi
+    # shortcut: the rustdesk CLI only takes the password as an argument, so it is
+    # visible in ps while it runs; upgrade when the CLI reads it from stdin.
     "$ESCALATION_TOOL" rustdesk --password "$pw"
+    pw=""
 }
 
 enableService() {
