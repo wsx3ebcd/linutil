@@ -26,7 +26,9 @@ installGreeter() {
         exit 1
     fi
     printf "%b\n" "${CYAN}Built $rpm_file${RC}"
-    "$ESCALATION_TOOL" "$PACKAGER" install -y "$rpm_file"
+    # light-locker depends on lightdm-gobject; keep it in the same transaction so a
+    # greeter swap can never leave the screen lock missing. Never dnf remove lightdm.
+    "$ESCALATION_TOOL" "$PACKAGER" install -y "$rpm_file" light-locker
     if command_exists dnf && "$ESCALATION_TOOL" dnf versionlock --help >/dev/null 2>&1; then
         "$ESCALATION_TOOL" dnf versionlock add lightdm-gtk
     else

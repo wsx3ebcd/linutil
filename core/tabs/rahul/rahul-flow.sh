@@ -141,6 +141,14 @@ stepLightdm() {
     else
         runStep "LightDM patched greeter" system-lightdm-greeter.sh
     fi
+    # A lightdm remove/reinstall drops light-locker as a dependent; put it back.
+    if command_exists rpm && ! rpm -q light-locker >/dev/null 2>&1; then
+        if isDryRun; then
+            printf "%b\n" "${YELLOW}[dry-run] $ESCALATION_TOOL $PACKAGER install -y light-locker${RC}"
+        else
+            "$ESCALATION_TOOL" "$PACKAGER" install -y light-locker
+        fi
+    fi
 }
 
 # stepMachine KIND: both get polkit and inotify; laptops get the rest.

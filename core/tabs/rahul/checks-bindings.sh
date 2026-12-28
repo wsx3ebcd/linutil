@@ -43,6 +43,8 @@ runChecks() {
     check "LightDM GTK css matches repo" cmp -s /usr/share/themes/Dwm-login/gtk-3.0/gtk.css "$repo/lightdm/themes/Dwm-login/gtk-3.0/gtk.css"
     check "Greeter conf matches repo" cmp -s /etc/lightdm/lightdm-gtk-greeter.conf "$repo/lightdm/gtk-greeter.conf"
     check "LightDM default avatar" fileExists /usr/share/pixmaps/dwm-default-user.png
+    check "Screen locker light-locker installed" command_exists light-locker
+    check "light-locker-command installed" command_exists light-locker-command
     check "Wallpapers (80 or more)" wallpaperCount
     check "feh wallpaper set" fileExists "$HOME/.fehbg"
     check ".bashrc is a symlink" isSymlink "$HOME/.bashrc"
