@@ -166,6 +166,46 @@ https://github.com/AdnanHodzic/auto-cpufreq
 - **ProtonUp-Qt**: Manage ProtonUp-Qt installation with native packages first and Flatpak fallback.
 - **Waydroid**: Waydroid is an emulator that allows you to run Android apps and games on Linux.
 
+## Rahul
+
+### System
+
+- **dwm-titus (dev)**: Clone or update wsx3ebcd/dwm-titus (branch dev) into ~/.local/share/rahul and run its own install.sh, or dev-sync-install.sh when dwm is already installed. RAHUL_SRC, RAHUL_BRANCH and RAHUL_DRY_RUN=1 are honored.
+- **LightDM patched greeter**: Build the lightdm-gtk greeter with the avatar on top (make build-greeter in dwm-titus/lightdm), install the RPM and pin it with dnf versionlock.
+- **LightDM theme**: Install the dwm-titus LightDM config, greeter theme, wallpaper and user avatar with the lightdm Makefile of dwm-titus.
+- **mybash (dev)**: Clone or update wsx3ebcd/mybash (branch dev) into ~/.local/share/rahul and run its setup.sh (bash config, starship, fonts).
+
+### Profiles
+
+- **Desktop**: Apply the desktop profile with dwm-titus scripts/dwm-profile desktop.
+- **Laptop**: Apply the laptop profile with dwm-titus scripts/dwm-profile laptop (jharokha prompt, Thunar, ThinkPad battery view, Wi-Fi power save off).
+- **Office**: Apply the office profile with dwm-titus scripts/dwm-profile office.
+- **Server cloud**: Apply the cloud server profile with dwm-titus scripts/dwm-profile server-cloud.
+- **Server local**: Apply the local server profile with dwm-titus scripts/dwm-profile server-local.
+
+### Machine Fixes
+
+- **Add user to video group**: Add the current user to the video group (needed to write the backlight). Log in again afterwards.
+- **Backlight udev rule**: Let the video group write /sys/class/backlight/*/brightness through /etc/udev/rules.d/90-backlight.rules.
+- **inotify max_user_instances 512**: Raise fs.inotify.max_user_instances to 512 in /etc/sysctl.d/90-inotify.conf and apply it now.
+- **Polkit power rule**: Install dwm-titus config/polkit/50-dwm-titus-power.rules so the active local wheel user can power off, reboot and suspend from the panel.
+
+### ThinkPad
+
+- **Show batteries**: Show status, capacity, cycle count and energy of BAT0 and BAT1. Read only.
+- **Show charge limits**: Show the charge start and stop thresholds of each battery. Read only.
+- **Wi-Fi power save off**: Turn Wi-Fi power save off on every interface for this boot (iw dev IFACE set power_save off).
+
+### Look
+
+- **R logo and quickshell assets**: Copy changed files from dwm-titus config/quickshell/assets (R logo, branding) to ~/.config/quickshell/assets.
+- **Starship theme**: Pick a starship theme with the mybash starship-theme picker. Set RAHUL_STARSHIP_THEME=jharokha to skip the picker.
+- **Wallpapers**: Sync rahuljangirworks/background into ~/Pictures/backgrounds. Existing files are never deleted.
+
+### Checks
+
+- **Check dwm-titus bindings**: Read only check that branding, quickshell, LightDM, wallpapers, prompt and ThinkPad batteries match the dwm-titus repo.
+
 ## Security
 
 - **FirewallD Firewall Baselines (CTT)**: Configure FirewallD with CTT's recommended baseline rules for improved system security. For more information visit: https://christitus.com/linux-security-mistakes
