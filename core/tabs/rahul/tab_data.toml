@@ -205,6 +205,13 @@ task_list = "PFM SS"
 multi_select = false
 
 [[data.entries]]
+name = "Input Leap Client"
+description = "Runs the Input Leap client as a systemd user service that restarts itself when it hangs (socket stuck in CLOSE-WAIT after a clipboard error). Server address and screen name come from ~/.config/rahul/remote.env or are asked. Replaces the old autostart entry"
+script = "remote/input-leap-client.sh"
+task_list = "SS"
+multi_select = false
+
+[[data.entries]]
 name = "Tailscale VPN"
 description = "Installs Tailscale with the official installer and enables tailscaled. Asks for a device name and an optional auth key (or uses ~/.config/rahul/remote.env), whether to turn Tailscale SSH off, allow your user to manage it without sudo, and start the tray at login"
 script = "remote/tailscale.sh"
