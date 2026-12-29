@@ -18,6 +18,13 @@ INPUT_LEAP_NAME="${INPUT_LEAP_NAME:-}"
 BIN_DIR="$HOME/.local/bin"
 UNIT_DIR="$HOME/.config/systemd/user"
 UNIT="input-leap-client.service"
+# dwm-titus: graphical-session.target is never really stopped at logout
+# (systemd refuses a manual stop), so a unit wanted by it is not started again
+# at the next login. The wm shim is stopped and started on every login: use it.
+SESSION_UNIT="graphical-session.target"
+if systemctl --user cat wm-graphical-session.service >/dev/null 2>&1; then
+    SESSION_UNIT="wm-graphical-session.service"
+fi
 
 askSettings() {
     if [ -z "$INPUT_LEAP_SERVER" ]; then
@@ -71,8 +78,8 @@ writeUnit() {
     cat >"$UNIT_DIR/$UNIT" <<UNITEOF
 [Unit]
 Description=Input Leap client with hang recovery
-PartOf=graphical-session.target
-After=graphical-session.target
+PartOf=$SESSION_UNIT
+After=$SESSION_UNIT
 
 [Service]
 ExecStart=$BIN_DIR/input-leap-client-run $INPUT_LEAP_NAME $INPUT_LEAP_SERVER
@@ -80,7 +87,7 @@ Restart=always
 RestartSec=3
 
 [Install]
-WantedBy=graphical-session.target
+WantedBy=$SESSION_UNIT
 UNITEOF
 }
 
