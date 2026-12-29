@@ -5,7 +5,7 @@ name = "Setup"
 
 [[data.entries]]
 name = "Auto setup"
-description = "Detects laptop or desktop, then installs dwm-titus dev (assets, wallpapers), the Dell 5820 GPU and boot fixes (only on a Precision 5820), the LightDM theme and patched greeter, the machine rules, the dwm profile and optionally mybash with a profile picker. Ends with the bindings check. RAHUL_DRY_RUN=1, RAHUL_PROFILE=auto|laptop|desktop, RAHUL_MYBASH=yes|no and RAHUL_THEME=<name> are honored."
+description = "Detects laptop or desktop, then installs dwm-titus dev (assets, wallpapers), the Dell 5820 GPU and boot fixes (only on a Precision 5820), the LightDM theme and patched greeter, the machine rules, the dwm profile and optionally mybash with a profile picker. Ends with the login check and the bindings check. RAHUL_DRY_RUN=1, RAHUL_PROFILE=auto|laptop|desktop, RAHUL_MYBASH=yes|no and RAHUL_THEME=<name> are honored."
 script = "auto-setup.sh"
 task_list = "I MP SS FM"
 multi_select = false
@@ -57,6 +57,13 @@ multi_select = false
 
 [[data]]
 name = "Checks"
+
+[[data.entries]]
+name = "Check login"
+description = "Checks the LightDM to dwm login: the session file Exec target exists and runs, user-session and autologin-session name real session files, the greeter exists, ~/.xinitrc runs dwm. A missing target is put back from the dwm-titus clone, else it fails with the fix."
+script = "check-login.sh"
+task_list = "FM"
+multi_select = false
 
 [[data.entries]]
 name = "Check dwm-titus bindings"

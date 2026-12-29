@@ -21,5 +21,6 @@ esac
 if [ "$install_mybash" = 0 ]; then
     stepMybash "$RAHUL_KIND"
 fi
+stepLogin
 stepChecks
 finish

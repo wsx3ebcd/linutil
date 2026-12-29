@@ -216,6 +216,11 @@ stepMybash() {
     runStep "Starship theme $RAHUL_PICKED" look-starship-theme.sh
 }
 
+# Repairs a missing LightDM session target from the dwm-titus clone, or fails.
+stepLogin() {
+    runStep "Login health (LightDM -> dwm)" check-login.sh
+}
+
 stepChecks() {
     printf "\n%b\n" "${CYAN}=== Bindings check ===${RC}"
     if sh ./checks-bindings.sh; then

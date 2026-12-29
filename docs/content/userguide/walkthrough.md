@@ -9,7 +9,7 @@ description: Every script in Linutil, grouped by tab and category, with a short 
 
 ### Setup
 
-- **Auto setup**: Detects laptop or desktop, then installs dwm-titus dev (assets, wallpapers), the LightDM theme and patched greeter, the machine rules, the dwm profile and optionally mybash with a profile picker. Ends with the bindings check. RAHUL_DRY_RUN=1, RAHUL_PROFILE=auto|laptop|desktop, RAHUL_MYBASH=yes|no and RAHUL_THEME=<name> are honored.
+- **Auto setup**: Detects laptop or desktop, then installs dwm-titus dev (assets, wallpapers), the Dell 5820 GPU and boot fixes (only on a Precision 5820), the LightDM theme and patched greeter, the machine rules, the dwm profile and optionally mybash with a profile picker. Ends with the login check and the bindings check. RAHUL_DRY_RUN=1, RAHUL_PROFILE=auto|laptop|desktop, RAHUL_MYBASH=yes|no and RAHUL_THEME=<name> are honored.
 
 ### Single parts
 
@@ -17,10 +17,12 @@ description: Every script in Linutil, grouped by tab and category, with a short 
 - **mybash**: Install mybash dev and pick a starship profile: Laptop (Jharokha), Desktop (Rangrez), Office (Kagaz), Server local (Peacock) or Server cloud (Haveli).
 - **Static hostname**: Sets a static hostname when it is empty or fedora/localhost, so DHCP cannot rename the machine after LightDM starts (that made the first login fail). Asks for a name; Enter takes the current name or laptop/desktop.
 - **LightDM**: LightDM config, greeter theme, wallpaper and avatar, plus the patched greeter when it is not installed yet.
-- **Keyring unlock**: Opens the passwordless login keyring at every login so apps never show an unlock prompt. Waits for the real gnome-keyring daemon, replaces a stuck one, and retries on failure (user service unlock-login-keyring). Also points a startx ~/.xinitrc at the systemd user bus instead of a private dbus-run-session bus (backup kept).
+- **Dell 5820 GPU and boot fixes**: Dell Precision 5820 only (refuses other machines unless RAHUL_5820_FORCE=1). GTX 1050 draws the desktop, RTX 3060 stays for compute: installs rpmfusion, the nvidia 580xx driver (akmod + CUDA), builds the module and locks nvidia-modprobe and nvidia-persistenced; NVIDIA GSP off, nouveau blocked, nvidia-drm and nvidia-uvm loaded early, Xorg layout-1050 (bus IDs found with lspci), LightDM GPU wait and X layout, 1920x1080 GRUB, console and video=DP-1 kernel argument, gpu-boot-check. Backs up every file it replaces and writes an undo script. RAHUL_5820_RENDER=<dir> writes the files there and changes nothing. RustDesk is separate (Remote > RustDesk).
+- **Keyring unlock**: Opens the passwordless login keyring at every login so apps never show an unlock prompt. Waits for the real gnome-keyring daemon, replaces a stuck one, and retries on failure (user service unlock-login-keyring). Re-keys the login keyring: sets a random password and stores it in a mode 600 file next to the keyring (~/.local/share/keyrings/login-password); asks y/N first. Also writes ~/.local/bin and points a startx ~/.xinitrc at the systemd user bus instead of a private dbus-run-session bus (backup kept).
 
 ### Checks
 
+- **Check login**: Checks the LightDM to dwm login: the session file Exec target exists and runs, user-session and autologin-session name real session files, the greeter exists, ~/.xinitrc runs dwm. A missing target is put back from the dwm-titus clone, else it fails with the fix.
 - **Check dwm-titus bindings**: Read only check that branding, quickshell, LightDM, wallpapers, prompt and ThinkPad batteries match the dwm-titus repo.
 
 ### AI tools

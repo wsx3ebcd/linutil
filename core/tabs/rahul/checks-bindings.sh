@@ -52,6 +52,15 @@ hasNvidiaModule() {
 hasKernelArg() { grep -qF -- "$1" /proc/cmdline; }
 starshipHasTheme() { head -2 "$HOME/.config/starship.toml" | grep -qi "$1"; }
 
+# Read only: the repair belongs to Auto setup and "Check login".
+loginHealthy() {
+    if out=$(RAHUL_LOGIN_REPAIR=0 sh ./check-login.sh 2>&1); then
+        return 0
+    fi
+    printf "%s\n" "$out" | grep -F '[fail]' | sed 's/^/       /'
+    return 1
+}
+
 runChecks() {
     # Use the clone when present; otherwise try the older ~/dwm-titus checkout.
     repo="$RAHUL_HOME/dwm-titus"
@@ -68,6 +77,14 @@ runChecks() {
     check "LightDM wallpaper matches repo" cmp -s /usr/share/pixmaps/dwm-titus-bare.jpg "$repo/lightdm/dwm-titus-bare.jpg"
     check "LightDM GTK css matches repo" cmp -s /usr/share/themes/Dwm-login/gtk-3.0/gtk.css "$repo/lightdm/themes/Dwm-login/gtk-3.0/gtk.css"
     check "Greeter conf matches repo" cmp -s /etc/lightdm/lightdm-gtk-greeter.conf "$repo/lightdm/gtk-greeter.conf"
+    printf "%b\n" "${CYAN}Login health${RC}"
+    if loginHealthy; then
+        printf "%b\n" "${GREEN}[ok]${RC}   LightDM session login (see Check login)"
+        PASS=$((PASS + 1))
+    else
+        printf "%b\n" "${RED}[fail]${RC} LightDM session login (run Check login)"
+        FAIL=$((FAIL + 1))
+    fi
     check "Static hostname set" hasStaticHostname
     check "LightDM default avatar" fileExists /usr/share/pixmaps/dwm-default-user.png
     check "Screen locker light-locker installed" command_exists light-locker
