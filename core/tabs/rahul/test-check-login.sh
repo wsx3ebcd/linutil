@@ -39,4 +39,12 @@ printf 'exec startkde\n' >"$W/xinitrc"
 expectFail "xinitrc without dwm" "does not run dwm"
 printf 'exec dwm-session\n' >"$W/xinitrc"
 expectPass "xinitrc runs dwm"
+# Repair: both dwm.desktop and its Exec target missing -> one run restores both.
+rm -f "$W/xs/dwm.desktop" "$W/bin/dwm-session" "$W/xg/nogreeter.desktop" "$W/ldm/lightdm.conf.d/60-g.conf"
+mkdir -p "$W/home/dwm-titus/scripts" "$W/pfx/bin"
+printf '[Desktop Entry]\nExec=@PREFIX@/bin/dwm-session\n' >"$W/home/dwm-titus/dwm.desktop"
+printf '#!/bin/sh\n' >"$W/home/dwm-titus/scripts/dwm-session"
+RAHUL_LOGIN_REPAIR=1 RAHUL_HOME="$W/none" ESCALATION_TOOL=env RAHUL_DWM_PREFIX="$W/pfx" sh ./check-login.sh >"$W/out" 2>&1 \
+    || { printf "FAIL (repair)\n"; cat "$W/out"; exit 1; }
+[ -f "$W/xs/dwm.desktop" ] && [ -x "$W/pfx/bin/dwm-session" ] || { printf "FAIL: files not restored\n"; cat "$W/out"; exit 1; }
 echo "check-login tests ok"

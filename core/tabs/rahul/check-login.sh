@@ -6,6 +6,7 @@
 # Login health: LightDM -> session file -> dwm-session. Every link must exist.
 #   RAHUL_LOGIN_REPAIR  1 (default) = reinstall a missing target from the
 #                       dwm-titus clone; 0 = report only
+#   RAHUL_DWM_PREFIX  prefix for a rebuilt dwm.desktop (default /usr/local)
 #   RAHUL_XSESSIONS_DIR, RAHUL_XGREETERS_DIR, RAHUL_LIGHTDM_CONF,
 #   RAHUL_LIGHTDM_CONF_D, RAHUL_XINITRC  paths (test overrides)
 XSESSIONS="${RAHUL_XSESSIONS_DIR:-/usr/share/xsessions}"
@@ -54,7 +55,7 @@ repairTarget() {
     findRepo || return 1
     src="$LOGIN_REPO/scripts/$(basename "$1")"
     [ -f "$src" ] || return 1
-    checkEnv --no-aur
+    [ -n "${ESCALATION_TOOL:-}" ] || checkEnv --no-aur
     printf "%b\n" "${YELLOW}Repairing $1 from $LOGIN_REPO${RC}"
     rahulInstallFile "$src" "$1" 755 || return 1
     isDryRun || [ -x "$1" ]
@@ -91,14 +92,15 @@ checkNamedSession() {
         fi
     done
     if [ "$REPAIR" = 1 ] && [ "$name" = dwm ] && findRepo; then
-        checkEnv --no-aur
+        [ -n "${ESCALATION_TOOL:-}" ] || checkEnv --no-aur
         printf "%b\n" "${YELLOW}Repairing $XSESSIONS/dwm.desktop from $LOGIN_REPO${RC}"
         tmp=$(mktemp)
-        sed 's|@PREFIX@|/usr/local|g' "$LOGIN_REPO/dwm.desktop" >"$tmp"
+        sed "s|@PREFIX@|${RAHUL_DWM_PREFIX:-/usr/local}|g" "$LOGIN_REPO/dwm.desktop" >"$tmp"
         rahulInstallFile "$tmp" "$XSESSIONS/dwm.desktop" 644 || true
         rm -f "$tmp"
         if [ -f "$XSESSIONS/dwm.desktop" ]; then
             ok "$1=$name has $XSESSIONS/dwm.desktop (repaired)"
+            checkSessionFile "$XSESSIONS/dwm.desktop"
             return 0
         fi
     fi
@@ -113,10 +115,11 @@ checkLogin() {
         found=1
         checkSessionFile "$f"
     done
-    [ "$found" = 1 ] || bad "No dwm*.desktop in $XSESSIONS. Fix: reinstall dwm-titus."
 
     checkNamedSession user-session
     checkNamedSession autologin-session
+    # Counted after the named-session repair, which may recreate dwm.desktop.
+    [ "$found" = 1 ] || [ -e "$XSESSIONS/dwm.desktop" ] || bad "No dwm*.desktop in $XSESSIONS. Fix: reinstall dwm-titus."
 
     greeter=$(confValue greeter-session)
     if [ -n "$greeter" ]; then
